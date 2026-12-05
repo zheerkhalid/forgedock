@@ -1406,6 +1406,66 @@
         "inno_app_id": "{260C8BC7-F37F-4AA1-8FF0-CE10A5964680}",
         "display_name": "ServeForge"
       }
+    },
+    {
+      "id": "macroforge",
+      "name": "MacroForge",
+      "tagline": "Hotkeys, text snippets, key remaps and macros, built from steps.",
+      "category": "Productivity",
+      "status": "available",
+      "description": [
+        "Automation for Windows: run macros from hotkeys, mouse buttons, the time of day or things that happen on the PC.",
+        "Macros are built from a visual list of steps you drag into order: type text, press keys, open programs, move windows, click, wait, If / Else and loops, clipboard changes and questions. A small, safe script step is there when you need more.",
+        "MacroForge also expands abbreviations into text as you type, in Kurdish, Arabic and every other keyboard layout, remaps keys without a driver, and records what you do so you can play it back."
+      ],
+      "features": [
+        "Visual macro editor with drag-to-reorder steps, If / Else, Repeat and While blocks",
+        "Type and paste text, keys and shortcuts, open apps, files and web pages, run commands",
+        "Window actions: activate, move, resize, snap, minimise, always on top, close",
+        "Mouse clicks, drags and scrolling, also on a picture found on screen; wait for windows, pixels and pictures",
+        "Hotkeys: global or per app, sequences, CapsLock prefixes, mouse buttons, double tap and hold",
+        "Text snippets with dates, clipboard, caret position, fill-in fields and a searchable picker",
+        "Key remapping: key to key, key to shortcut, or off, everywhere or per app, no driver",
+        "Recorder for keys and clicks with timing, speed and repeat count",
+        "Triggers: app start, close or focus, schedules, idle, USB drive, clipboard, sign-in, network, new file",
+        "Script step in Rhai with the same actions, and a stop key that always works",
+        "Profiles, conflict check, import and export with confirmation for commands, run log"
+      ],
+      "specs": {
+        "platform": "Windows 10 and 11 (64-bit)",
+        "language": "Rust",
+        "licence": "MIT",
+        "needs_admin": "No (only to automate windows that run as administrator)",
+        "size": "About 9 MB (EXE), 5 MB installer"
+      },
+      "repo": "zheerkhalid/macroforge",
+      "accent": [
+        "#0B7D6F",
+        "#3DE0B8"
+      ],
+      "icon": "https://raw.githubusercontent.com/zheerkhalid/macroforge/main/docs/assets/macroforge-icon.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/zheerkhalid/macroforge/main/docs/screenshots/about.png",
+        "https://raw.githubusercontent.com/zheerkhalid/macroforge/main/docs/screenshots/hotkeys.png",
+        "https://raw.githubusercontent.com/zheerkhalid/macroforge/main/docs/screenshots/kurdish.png",
+        "https://raw.githubusercontent.com/zheerkhalid/macroforge/main/docs/screenshots/light-theme.png",
+        "https://raw.githubusercontent.com/zheerkhalid/macroforge/main/docs/screenshots/log.png",
+        "https://raw.githubusercontent.com/zheerkhalid/macroforge/main/docs/screenshots/macros.png",
+        "https://raw.githubusercontent.com/zheerkhalid/macroforge/main/docs/screenshots/recorder.png",
+        "https://raw.githubusercontent.com/zheerkhalid/macroforge/main/docs/screenshots/remaps.png",
+        "https://raw.githubusercontent.com/zheerkhalid/macroforge/main/docs/screenshots/script.png",
+        "https://raw.githubusercontent.com/zheerkhalid/macroforge/main/docs/screenshots/settings.png",
+        "https://raw.githubusercontent.com/zheerkhalid/macroforge/main/docs/screenshots/snippets.png"
+      ],
+      "assets": {
+        "setup": "MacroForge-Setup.exe",
+        "portable": "MacroForge-*-portable-x64.zip",
+        "exe": "MacroForge.exe"
+      },
+      "detect": {
+        "inno_app_id": "{FC6DAB34-C3D3-429A-9885-4B4BEC4445A4}",
+        "display_name": "MacroForge"
+      }
     }
   ]
 }
