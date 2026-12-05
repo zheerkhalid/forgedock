@@ -1280,6 +1280,69 @@
         "inno_app_id": "{05FB2F7F-2710-420F-9DA0-704957867E2D}",
         "display_name": "DiskForge"
       }
+    },
+    {
+      "id": "mailforge",
+      "name": "MailForge",
+      "tagline": "Your email, private, fast and on your own computer.",
+      "category": "Productivity",
+      "status": "available",
+      "description": [
+        "An email program for Windows that works with any provider offering IMAP or POP3 and SMTP.",
+        "MailForge keeps a copy of your mail on your PC, so it opens and searches instantly, also offline. Tracking pictures are blocked, senders are checked, and look-alike links are flagged before you click.",
+        "Kurdish, Arabic and other right-to-left mail is shown and written with joined letters and in the right order."
+      ],
+      "features": [
+        "IMAP with instant push for the Inbox, or POP3; settings found from your address alone",
+        "Several accounts and addresses, and one inbox for all of them",
+        "Conversations, three layouts, dark and light themes, keyboard shortcuts",
+        "Formatted mail in a locked-down viewer; remote pictures and trackers blocked",
+        "Sender checks and phishing warnings; a warning before risky attachments",
+        "Undo send, send later, drafts saved as you type, signatures and templates",
+        "Rules, tags, snooze, saved searches, junk filter, one-click unsubscribe",
+        "Instant search of all your mail, including Kurdish and Arabic",
+        "OpenPGP signing and encryption",
+        "Contacts with vCard, CSV and CardDAV; meeting invitation replies",
+        "Notifications with actions, tray icon, optional password lock",
+        "Import mbox, .eml and Maildir; backup and restore"
+      ],
+      "specs": {
+        "platform": "Windows 10 and 11 (64-bit)",
+        "language": "Rust",
+        "licence": "MIT",
+        "needs_admin": "No",
+        "size": "About 14 MB (EXE), 7 MB installer"
+      },
+      "repo": "zheerkhalid/mailforge",
+      "accent": [
+        "#14B8A6",
+        "#3B82F6"
+      ],
+      "icon": "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/assets/mailforge-icon.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/arabic.png",
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/compose.png",
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/contacts.png",
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/invite.png",
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/kurdish.png",
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/light.png",
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/main.png",
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/newsletter.png",
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/phishing.png",
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/search.png",
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/settings.png",
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/setup.png",
+        "https://raw.githubusercontent.com/zheerkhalid/mailforge/main/docs/screenshots/shortcuts.png"
+      ],
+      "assets": {
+        "setup": "MailForge-Setup.exe",
+        "portable": "MailForge-*-portable-x64.zip",
+        "exe": "MailForge.exe"
+      },
+      "detect": {
+        "inno_app_id": "{F18F0320-CE43-4ADD-A7B9-81C3982BFDE4}",
+        "display_name": "MailForge"
+      }
     }
   ]
 }

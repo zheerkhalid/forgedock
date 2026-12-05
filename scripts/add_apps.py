@@ -136,6 +136,33 @@ NEW = [
         ],
         "needs_admin": "No (some logs need it, asked only when you choose)",
     },
+    {
+        "id": "mailforge",
+        "name": "MailForge",
+        "accent": ["#14B8A6", "#3B82F6"],
+        "tagline": "Your email, private, fast and on your own computer.",
+        "category": "Productivity",
+        "description": [
+            "An email program for Windows that works with any provider offering IMAP or POP3 and SMTP.",
+            "MailForge keeps a copy of your mail on your PC, so it opens and searches instantly, also offline. Tracking pictures are blocked, senders are checked, and look-alike links are flagged before you click.",
+            "Kurdish, Arabic and other right-to-left mail is shown and written with joined letters and in the right order.",
+        ],
+        "features": [
+            "IMAP with instant push for the Inbox, or POP3; settings found from your address alone",
+            "Several accounts and addresses, and one inbox for all of them",
+            "Conversations, three layouts, dark and light themes, keyboard shortcuts",
+            "Formatted mail in a locked-down viewer; remote pictures and trackers blocked",
+            "Sender checks and phishing warnings; a warning before risky attachments",
+            "Undo send, send later, drafts saved as you type, signatures and templates",
+            "Rules, tags, snooze, saved searches, junk filter, one-click unsubscribe",
+            "Instant search of all your mail, including Kurdish and Arabic",
+            "OpenPGP signing and encryption",
+            "Contacts with vCard, CSV and CardDAV; meeting invitation replies",
+            "Notifications with actions, tray icon, optional password lock",
+            "Import mbox, .eml and Maildir; backup and restore",
+        ],
+        "needs_admin": "No",
+    },
 ]
 
 WIRE_EXTRA = [
