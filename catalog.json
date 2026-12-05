@@ -1159,14 +1159,19 @@
       ],
       "features": [
         "A stability score per day and a clear status on the home page",
-        "Blue screens, with the stop code explained and the minidump read",
+        "Blue screens explained, with the stop code and its four numbers in plain words",
+        "Crash analysis without a debugger: small, kernel and complete crash dumps read, and the likely driver named with how sure it is",
+        "One conclusion over all crashes, such as \"3 of 4 crashes point at the Wi-Fi driver\", or a hint that it is hardware",
+        "Driver details: version, maker, date and signature, with how to update common drivers and old ones flagged",
+        "Checks that Windows will save crash information, with a fix",
+        "Open crash dumps from any folder, a USB stick or another PC's shared folder",
         "Unexpected shutdowns, app crashes and hangs, failed Windows updates",
         "Disk, hardware and driver errors",
         "Every problem explained: what happened, how serious, likely cause, how to fix",
         "Repeats grouped, and apps ranked by how often they crash",
         "A day-by-day timeline with search and filters",
         "Startup and shutdown times",
-        "A report for support, with private details hidden"
+        "A report for support, with private details hidden and editable before sending"
       ],
       "specs": {
         "platform": "Windows 10 and 11 (64-bit)",
@@ -1184,6 +1189,8 @@
       "screenshots": [
         "https://raw.githubusercontent.com/zheerkhalid/eventforge/main/docs/screenshots/about.png",
         "https://raw.githubusercontent.com/zheerkhalid/eventforge/main/docs/screenshots/apps.png",
+        "https://raw.githubusercontent.com/zheerkhalid/eventforge/main/docs/screenshots/crashes-drivers.png",
+        "https://raw.githubusercontent.com/zheerkhalid/eventforge/main/docs/screenshots/crashes.png",
         "https://raw.githubusercontent.com/zheerkhalid/eventforge/main/docs/screenshots/home.png",
         "https://raw.githubusercontent.com/zheerkhalid/eventforge/main/docs/screenshots/issue-tech.png",
         "https://raw.githubusercontent.com/zheerkhalid/eventforge/main/docs/screenshots/issue.png",
