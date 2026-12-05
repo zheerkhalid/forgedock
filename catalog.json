@@ -435,12 +435,12 @@
     {
       "id": "twinforge",
       "name": "TwinForge",
-      "tagline": "Find duplicate files and look-alike photos, and get your space back.",
+      "tagline": "Find duplicate files, look-alike photos and videos, and get your space back.",
       "category": "Files",
       "status": "available",
       "description": [
         "A duplicate finder for Windows.",
-        "Exact duplicates, similar pictures, similar music and six clean-up finders, with keep-rules that never let you delete the last copy.",
+        "Exact duplicates, similar pictures, similar videos, similar music and six clean-up finders, with keep-rules that never let you delete the last copy.",
         "Files go to the Recycle Bin by default. Replacing duplicates with symbolic links needs administrator rights or Windows Developer Mode."
       ],
       "features": [
@@ -458,14 +458,18 @@
         "Kurdish, Arabic, Persian and Hebrew file names shown correctly",
         "Not a match: hide false matches for good, plus a large side-by-side picture compare",
         "Reads iPhone HEIC, AVIF and camera RAW pictures through the Windows codecs",
-        "Smarter selection: Keep the original name and Keep the copies in this folder"
+        "Smarter selection: Keep the original name and Keep the copies in this folder",
+        "Similar videos: the same clip at another resolution, quality or format, with black bars, mirrored or trimmed",
+        "Finds a shorter cut taken from a longer video and shows where it starts, from the picture alone",
+        "Reads MP4, MOV, WMV, AVI and MKV with the video codecs of Windows; uses an FFmpeg you already have for other types",
+        "Video compare with resolution, length, codec, frame rate and bitrate; keep the best picture quality or the longest"
       ],
       "specs": {
         "platform": "Windows 10 and 11 (64-bit)",
         "language": "Rust",
         "licence": "MIT",
         "needs_admin": "No",
-        "size": "About 7 MB (EXE), 5 MB installer"
+        "size": "About 7.3 MB (EXE), 4.6 MB installer"
       },
       "repo": "zheerkhalid/twinforge",
       "accent": [
@@ -476,6 +480,7 @@
       "screenshots": [
         "https://raw.githubusercontent.com/zheerkhalid/twinforge/main/docs/screenshots/duplicates.png",
         "https://raw.githubusercontent.com/zheerkhalid/twinforge/main/docs/screenshots/similar-pictures.png",
+        "https://raw.githubusercontent.com/zheerkhalid/twinforge/main/docs/screenshots/similar-videos.png",
         "https://raw.githubusercontent.com/zheerkhalid/twinforge/main/docs/screenshots/similar-music.png",
         "https://raw.githubusercontent.com/zheerkhalid/twinforge/main/docs/screenshots/scan-setup.png",
         "https://raw.githubusercontent.com/zheerkhalid/twinforge/main/docs/screenshots/scanning.png",
