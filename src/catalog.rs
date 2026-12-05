@@ -232,8 +232,8 @@ mod tests {
         assert_eq!(snap.accents().0, [0x4f, 0x6b, 0xff]);
         assert_eq!(
             cat.apps.iter().filter(|a| a.available()).count(),
-            24,
-            "twenty-four published apps"
+            25,
+            "twenty-five published apps"
         );
         for app in cat.apps.iter().filter(|a| a.available()) {
             assert!(crate::net::is_allowed_fetch(&app.icon), "{}", app.icon);

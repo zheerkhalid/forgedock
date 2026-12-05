@@ -190,6 +190,31 @@ NEW = [
         ],
         "needs_admin": "No (only for name.test addresses and the optional Windows-service mode)",
     },
+    {
+        "id": "pdfkitforge",
+        "name": "PDFKitForge",
+        "accent": ["#E63946", "#1D3557"],
+        "tagline": "Every everyday PDF job in one small app, offline.",
+        "category": "Productivity",
+        "description": [
+            "A PDF viewer and toolkit for Windows.",
+            "PDFKitForge reads, searches, comments, fills in, signs, merges, splits, reorders, compresses, protects, redacts, converts and recognises the text of PDF files, all on your own PC, without uploads or an account.",
+            "Kurdish and Arabic text is shown, searched and typed properly, and redaction really removes what you mark.",
+        ],
+        "features": [
+            "Tabbed viewer with thumbnails, bookmarks, two-page view, night mode and presentation",
+            "Search that matches Kurdish and Arabic letter variants",
+            "Merge, split, and drag-and-drop pages to reorder, rotate, delete, extract or insert",
+            "Highlight, notes, pen, shapes, comment boxes and stamps",
+            "Add text and pictures, watermarks, headers, footers, page and Bates numbers, crop",
+            "Fill in and flatten forms; drawn, typed or picture signatures",
+            "Digital signatures (PAdES) with Windows or .pfx certificates, and signature checking",
+            "True redaction, AES-256 passwords and permissions, hidden-information removal",
+            "Compress with a size preview; PDF to pictures or text; pictures and Office files to PDF",
+            "OCR with Windows text recognition, compare two versions, batch tasks and printing",
+        ],
+        "needs_admin": "No",
+    },
 ]
 
 WIRE_EXTRA = [

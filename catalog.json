@@ -1471,6 +1471,72 @@
         "inno_app_id": "{FC6DAB34-C3D3-429A-9885-4B4BEC4445A4}",
         "display_name": "MacroForge"
       }
+    },
+    {
+      "id": "pdfkitforge",
+      "name": "PDFKitForge",
+      "tagline": "Every everyday PDF job in one small app, offline.",
+      "category": "Productivity",
+      "status": "available",
+      "description": [
+        "A PDF viewer and toolkit for Windows.",
+        "PDFKitForge reads, searches, comments, fills in, signs, merges, splits, reorders, compresses, protects, redacts, converts and recognises the text of PDF files, all on your own PC, without uploads or an account.",
+        "Kurdish and Arabic text is shown, searched and typed properly, and redaction really removes what you mark."
+      ],
+      "features": [
+        "Tabbed viewer with thumbnails, bookmarks, two-page view, night mode and presentation",
+        "Search that matches Kurdish and Arabic letter variants",
+        "Merge, split, and drag-and-drop pages to reorder, rotate, delete, extract or insert",
+        "Highlight, notes, pen, shapes, comment boxes and stamps",
+        "Add text and pictures, watermarks, headers, footers, page and Bates numbers, crop",
+        "Fill in and flatten forms; drawn, typed or picture signatures",
+        "Digital signatures (PAdES) with Windows or .pfx certificates, and signature checking",
+        "True redaction, AES-256 passwords and permissions, hidden-information removal",
+        "Compress with a size preview; PDF to pictures or text; pictures and Office files to PDF",
+        "OCR with Windows text recognition, compare two versions, batch tasks and printing"
+      ],
+      "specs": {
+        "platform": "Windows 10 and 11 (64-bit)",
+        "language": "Rust",
+        "licence": "MIT",
+        "needs_admin": "No",
+        "size": "About 14 MB (EXE), 9 MB installer"
+      },
+      "repo": "zheerkhalid/pdfkitforge",
+      "accent": [
+        "#E63946",
+        "#1D3557"
+      ],
+      "icon": "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/assets/pdfkitforge-icon.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/annotate.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/batch.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/compare.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/compress.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/headerfooter.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/home.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/kurdish.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/light-theme.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/merge.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/night.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/organise.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/redact.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/search.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/security.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/settings.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/sign.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/viewer.png",
+        "https://raw.githubusercontent.com/zheerkhalid/pdfkitforge/main/docs/screenshots/watermark.png"
+      ],
+      "assets": {
+        "setup": "PDFKitForge-Setup.exe",
+        "portable": "PDFKitForge-*-portable-x64.zip",
+        "exe": "PDFKitForge.exe"
+      },
+      "detect": {
+        "inno_app_id": "{9C41E7B2-5A3D-4F18-B6E0-2D7A8C93F154}",
+        "display_name": "PDFKitForge"
+      }
     }
   ]
 }
