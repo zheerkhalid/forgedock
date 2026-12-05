@@ -17,7 +17,7 @@ Browse the apps with descriptions, screenshots and specifications, install them 
 </p>
 
 <p>
-  <img alt="Apps" src="https://img.shields.io/badge/apps-22%20available-6366F1?style=flat-square" />
+  <img alt="Apps" src="https://img.shields.io/badge/apps-23%20available-6366F1?style=flat-square" />
   <img alt="Source" src="https://img.shields.io/badge/downloads-GitHub%20releases%20only-10C98F?style=flat-square" />
   <img alt="Setup and portable" src="https://img.shields.io/badge/setup%20%2B%20portable-no%20runtimes-10C98F?style=flat-square" />
   <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-10C98F?style=flat-square" />
@@ -109,6 +109,7 @@ Browse the apps with descriptions, screenshots and specifications, install them 
 | [EventForge](https://github.com/zheerkhalid/eventforge) | PC problems explained in plain language |
 | [DiskForge](https://github.com/zheerkhalid/diskforge) | Drive health, speed test and surface scan in plain language |
 | [MailForge](https://github.com/zheerkhalid/mailforge) | Private email client with offline search and OpenPGP |
+| [ServeForge](https://github.com/zheerkhalid/serveforge) | Local web stack: Apache or nginx, PHP, databases, HTTPS, mail and FTP |
 
 ## 🖼️ Screenshots
 

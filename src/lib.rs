@@ -51,7 +51,8 @@ pub fn embedded_icon(id: &str) -> Option<&'static [u8]> {
         "powerforge",
         "eventforge",
         "diskforge",
-        "mailforge"
+        "mailforge",
+        "serveforge"
     )
 }
 

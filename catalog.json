@@ -1343,6 +1343,66 @@
         "inno_app_id": "{F18F0320-CE43-4ADD-A7B9-81C3982BFDE4}",
         "display_name": "MailForge"
       }
+    },
+    {
+      "id": "serveforge",
+      "name": "ServeForge",
+      "tagline": "Your local web stack, one window away.",
+      "category": "Developer",
+      "status": "available",
+      "description": [
+        "A local web development stack for Windows: web servers, PHP, databases and the tools around them in one window.",
+        "Every folder in your projects folder becomes its own site, such as shop.localhost, with its own PHP version and optional local HTTPS. Apache or nginx, several PHP versions side by side, MariaDB, MySQL, PostgreSQL and Redis start with one click.",
+        "Nothing large is bundled: each component is downloaded from its official source when you ask for it, checked with SHA-256, and its licence is shown in the app."
+      ],
+      "features": [
+        "Apache or nginx per site, PHP 7.4 to 8.6 side by side with per-site versions",
+        "MariaDB, MySQL, PostgreSQL and Redis with one-click start",
+        "name.localhost addresses with no admin rights, or name.test through the hosts file",
+        "Local HTTPS from your own certificate authority, trusted only after you confirm",
+        "Quick create: Laravel, WordPress, Symfony, CodeIgniter, Node.js, PHP or static",
+        "Databases: create, users, import and export .sql.gz, scheduled backups, built-in browser",
+        "phpMyAdmin and Adminer with automatic sign-in, local only",
+        "Built-in mail catcher: PHP mail() lands in a viewer, never on the internet",
+        "FTP, FTPS and SFTP client with tabs, two panes, a resumable queue and saved sites",
+        "Port conflicts explained, with a one-click switch to a free port",
+        "PHP extensions, php.ini settings and Xdebug explained in plain words",
+        "Start with Windows, tray menu, command line and a terminal with the stack on PATH"
+      ],
+      "specs": {
+        "platform": "Windows 10 and 11 (64-bit)",
+        "language": "Rust",
+        "licence": "MIT",
+        "needs_admin": "No (only for name.test addresses and the optional Windows-service mode)",
+        "size": "About 9 MB (EXE), 5 MB installer"
+      },
+      "repo": "zheerkhalid/serveforge",
+      "accent": [
+        "#2DD4BF",
+        "#0B4F8A"
+      ],
+      "icon": "https://raw.githubusercontent.com/zheerkhalid/serveforge/main/docs/assets/serveforge-icon.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/zheerkhalid/serveforge/main/docs/screenshots/services.png",
+        "https://raw.githubusercontent.com/zheerkhalid/serveforge/main/docs/screenshots/components-light.png",
+        "https://raw.githubusercontent.com/zheerkhalid/serveforge/main/docs/screenshots/databases.png",
+        "https://raw.githubusercontent.com/zheerkhalid/serveforge/main/docs/screenshots/ftp.png",
+        "https://raw.githubusercontent.com/zheerkhalid/serveforge/main/docs/screenshots/logs.png",
+        "https://raw.githubusercontent.com/zheerkhalid/serveforge/main/docs/screenshots/mail.png",
+        "https://raw.githubusercontent.com/zheerkhalid/serveforge/main/docs/screenshots/php.png",
+        "https://raw.githubusercontent.com/zheerkhalid/serveforge/main/docs/screenshots/settings.png",
+        "https://raw.githubusercontent.com/zheerkhalid/serveforge/main/docs/screenshots/sites.png",
+        "https://raw.githubusercontent.com/zheerkhalid/serveforge/main/docs/screenshots/tools.png"
+      ],
+      "assets": {
+        "setup": "ServeForge-Setup.exe",
+        "portable": "ServeForge-*-portable-x64.zip",
+        "exe": "ServeForge.exe"
+      },
+      "detect": {
+        "inno_app_id": "{260C8BC7-F37F-4AA1-8FF0-CE10A5964680}",
+        "display_name": "ServeForge"
+      }
     }
   ]
 }

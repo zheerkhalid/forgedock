@@ -163,6 +163,33 @@ NEW = [
         ],
         "needs_admin": "No",
     },
+    {
+        "id": "serveforge",
+        "name": "ServeForge",
+        "accent": ["#2DD4BF", "#0B4F8A"],
+        "tagline": "Your local web stack, one window away.",
+        "category": "Developer",
+        "description": [
+            "A local web development stack for Windows: web servers, PHP, databases and the tools around them in one window.",
+            "Every folder in your projects folder becomes its own site, such as shop.localhost, with its own PHP version and optional local HTTPS. Apache or nginx, several PHP versions side by side, MariaDB, MySQL, PostgreSQL and Redis start with one click.",
+            "Nothing large is bundled: each component is downloaded from its official source when you ask for it, checked with SHA-256, and its licence is shown in the app.",
+        ],
+        "features": [
+            "Apache or nginx per site, PHP 7.4 to 8.6 side by side with per-site versions",
+            "MariaDB, MySQL, PostgreSQL and Redis with one-click start",
+            "name.localhost addresses with no admin rights, or name.test through the hosts file",
+            "Local HTTPS from your own certificate authority, trusted only after you confirm",
+            "Quick create: Laravel, WordPress, Symfony, CodeIgniter, Node.js, PHP or static",
+            "Databases: create, users, import and export .sql.gz, scheduled backups, built-in browser",
+            "phpMyAdmin and Adminer with automatic sign-in, local only",
+            "Built-in mail catcher: PHP mail() lands in a viewer, never on the internet",
+            "FTP, FTPS and SFTP client with tabs, two panes, a resumable queue and saved sites",
+            "Port conflicts explained, with a one-click switch to a free port",
+            "PHP extensions, php.ini settings and Xdebug explained in plain words",
+            "Start with Windows, tray menu, command line and a terminal with the stack on PATH",
+        ],
+        "needs_admin": "No (only for name.test addresses and the optional Windows-service mode)",
+    },
 ]
 
 WIRE_EXTRA = [
