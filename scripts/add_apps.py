@@ -215,6 +215,31 @@ NEW = [
         ],
         "needs_admin": "No",
     },
+    {
+        "id": "archiveforge",
+        "name": "ArchiveForge",
+        "accent": ["#F0A030", "#B44512"],
+        "tagline": "Open, extract and create archives, safely and without fuss.",
+        "category": "Files",
+        "description": [
+            "An archive manager for Windows: zip, 7z, RAR, tar, ISO and more.",
+            "ArchiveForge opens an archive like a folder, so you can preview, search and drag out just the files you need, and extracts with one click into a sensibly named folder. It creates zip, 7z and tar archives with AES-256 passwords, split parts or a self-extracting program.",
+            "Archives that try to write outside the destination folder or expand into a disk-filling bomb are stopped before anything is written.",
+        ],
+        "features": [
+            "Opens zip, 7z, RAR 4 and 5, tar.gz / xz / zst / bz2 / lz4, cab and ISO, plus split sets (.001, .z01, .part1.rar)",
+            "Browse without extracting: preview text and pictures, search, drag out to Explorer, drop in to add",
+            "Smart extract: a new folder only when needed; ask, replace, keep both or skip existing files",
+            "Blocks zip-slip paths and links, and detects zip bombs before writing",
+            "Create zip, 7z and tar with AES-256 (7z can hide file names), solid blocks and multithreading",
+            "Split into parts (4 GB for FAT32, 2 GB or custom) or make a self-extracting .exe",
+            "Queue with pause, cancel, speed and time left; convert, repair a damaged zip, checksums",
+            "Legacy code-page names detected; Kurdish and Arabic names shown correctly",
+            "Optional encrypted password store and per-user Explorer right-click menu, off by default",
+            "Command line: extract, add, test, list, convert, hash and repair",
+        ],
+        "needs_admin": "No",
+    },
 ]
 
 WIRE_EXTRA = [

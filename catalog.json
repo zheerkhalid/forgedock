@@ -1537,6 +1537,69 @@
         "inno_app_id": "{9C41E7B2-5A3D-4F18-B6E0-2D7A8C93F154}",
         "display_name": "PDFKitForge"
       }
+    },
+    {
+      "id": "archiveforge",
+      "name": "ArchiveForge",
+      "tagline": "Open, extract and create archives, safely and without fuss.",
+      "category": "Files",
+      "status": "available",
+      "description": [
+        "An archive manager for Windows: zip, 7z, RAR, tar, ISO and more.",
+        "ArchiveForge opens an archive like a folder, so you can preview, search and drag out just the files you need, and extracts with one click into a sensibly named folder. It creates zip, 7z and tar archives with AES-256 passwords, split parts or a self-extracting program.",
+        "Archives that try to write outside the destination folder or expand into a disk-filling bomb are stopped before anything is written."
+      ],
+      "features": [
+        "Opens zip, 7z, RAR 4 and 5, tar.gz / xz / zst / bz2 / lz4, cab and ISO, plus split sets (.001, .z01, .part1.rar)",
+        "Browse without extracting: preview text and pictures, search, drag out to Explorer, drop in to add",
+        "Smart extract: a new folder only when needed; ask, replace, keep both or skip existing files",
+        "Blocks zip-slip paths and links, and detects zip bombs before writing",
+        "Create zip, 7z and tar with AES-256 (7z can hide file names), solid blocks and multithreading",
+        "Split into parts (4 GB for FAT32, 2 GB or custom) or make a self-extracting .exe",
+        "Queue with pause, cancel, speed and time left; convert, repair a damaged zip, checksums",
+        "Legacy code-page names detected; Kurdish and Arabic names shown correctly",
+        "Optional encrypted password store and per-user Explorer right-click menu, off by default",
+        "Command line: extract, add, test, list, convert, hash and repair"
+      ],
+      "specs": {
+        "platform": "Windows 10 and 11 (64-bit)",
+        "language": "Rust",
+        "licence": "MIT",
+        "needs_admin": "No",
+        "size": "About 12 MB (EXE), 6 MB installer"
+      },
+      "repo": "zheerkhalid/archiveforge",
+      "accent": [
+        "#F0A030",
+        "#B44512"
+      ],
+      "icon": "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/assets/archiveforge-icon.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/about.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/browse-light.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/browse.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/collision.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/create.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/extract.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/home.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/kurdish.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/password.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/passwords.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/preview.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/queue.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/risk.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/settings.png",
+        "https://raw.githubusercontent.com/zheerkhalid/archiveforge/main/docs/screenshots/tools.png"
+      ],
+      "assets": {
+        "setup": "ArchiveForge-Setup.exe",
+        "portable": "ArchiveForge-*-portable-x64.zip",
+        "exe": "ArchiveForge.exe"
+      },
+      "detect": {
+        "inno_app_id": "{9D3A6C42-5E1B-4F87-A2C9-7B04E8D15F63}",
+        "display_name": "ArchiveForge"
+      }
     }
   ]
 }
