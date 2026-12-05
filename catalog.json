@@ -380,7 +380,7 @@
       "status": "available",
       "description": [
         "A network and Wi-Fi monitor for Windows.",
-        "Live traffic, per-app usage, every connection, nearby Wi-Fi and channels, saved Wi-Fi passwords, the devices on your network, a speed test and nine diagnostic tools.",
+        "Live traffic, per-app usage, every connection, nearby Wi-Fi and channels, saved Wi-Fi passwords, an inventory of the devices on your network and of this PC, a speed test and nine diagnostic tools.",
         "Per-app byte counts need administrator rights. The speed test uses Measurement Lab's open NDT7 test and asks for consent first, because M-Lab publishes test results."
       ],
       "features": [
@@ -391,7 +391,10 @@
         "Tray icon and an optional floating meter",
         "Wi-Fi analyzer: nearby networks, channel occupancy per band with a best-channel suggestion, signal over time",
         "Saved Wi-Fi networks with their passwords, hidden until you press reveal, and a QR code to share",
-        "Devices on your network: IP, MAC, vendor, name, with an alert when a new device appears",
+        "Devices on your network: IP, MAC, vendor, name, open services and a type guess (router, PC, phone, printer, TV, camera, storage, smart home)",
+        "Device details with notes and tags, and one-click web page, Remote Desktop, shared folders, ping, traceroute and Wake-on-LAN",
+        "Network map, device history, and alerts for new devices and watched devices going offline",
+        "This PC inventory: hardware, Windows, drives, adapters, updates and installed programs",
         "Ping with a live graph, traceroute, DNS lookup, port check, Wake-on-LAN, whois, subnet calculator",
         "Speed test: download, upload, latency and jitter with a history graph",
         "Export any page to CSV, HTML or JSON",
@@ -420,6 +423,8 @@
         "https://raw.githubusercontent.com/zheerkhalid/wireforge/main/docs/screenshots/wifi-channels.png",
         "https://raw.githubusercontent.com/zheerkhalid/wireforge/main/docs/screenshots/saved.png",
         "https://raw.githubusercontent.com/zheerkhalid/wireforge/main/docs/screenshots/devices.png",
+        "https://raw.githubusercontent.com/zheerkhalid/wireforge/main/docs/screenshots/devices-map.png",
+        "https://raw.githubusercontent.com/zheerkhalid/wireforge/main/docs/screenshots/devices-thispc.png",
         "https://raw.githubusercontent.com/zheerkhalid/wireforge/main/docs/screenshots/speed.png"
       ],
       "assets": {
