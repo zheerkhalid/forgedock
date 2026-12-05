@@ -1211,6 +1211,64 @@
         "inno_app_id": "{B3E6A2D4-91C7-4F58-8E1A-6D2F0C47A9E3}",
         "display_name": "EventForge"
       }
+    },
+    {
+      "id": "diskforge",
+      "name": "DiskForge",
+      "tagline": "Is your drive OK? The answer first, the details one click away.",
+      "category": "System",
+      "status": "available",
+      "description": [
+        "A drive health and performance tool for Windows: every SSD, hard disk, NVMe and USB drive in your PC.",
+        "DiskForge reads each drive's own health data and turns it into a clear verdict (Good, Watch, Replace soon or Failing) with the reasons in plain sentences, an estimate of the life left and the temperature against safe ranges. The full data is decoded and explained one click away.",
+        "It keeps a history, warns you when a drive gets worse, and includes a speed test and a read-only surface scan. It only reads: it never changes a drive."
+      ],
+      "features": [
+        "A status and health percentage per drive, with the reasons in plain sentences",
+        "ATA SMART, the NVMe health log and USB drives through SAT pass-through, every value decoded and explained",
+        "Remaining life from SSD wear, data written against the rated endurance and bad-sector trends",
+        "Temperature against safe ranges for each kind of drive",
+        "Drive details: connection and link speed, features (TRIM, NCQ, encryption, write cache), partitions and volumes",
+        "History charts and alerts when a drive gets worse; tray icon and Windows notifications",
+        "Speed test: sequential and random reads and writes, with response times and plain-language results",
+        "Read-only surface scan with a map of slow and unreadable areas",
+        "Live read and write activity per drive",
+        "TRIM and check-disk status, the letter-to-drive map, and reports with private values hidden"
+      ],
+      "specs": {
+        "platform": "Windows 10 and 11 (64-bit)",
+        "language": "Rust",
+        "licence": "MIT",
+        "needs_admin": "No (SATA and USB health data and the surface scan need it, asked only when you choose)",
+        "size": "About 5 MB (EXE), 4 MB installer"
+      },
+      "repo": "zheerkhalid/diskforge",
+      "accent": [
+        "#26C6DA",
+        "#8E24AA"
+      ],
+      "icon": "https://raw.githubusercontent.com/zheerkhalid/diskforge/main/docs/assets/diskforge-icon.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/zheerkhalid/diskforge/main/docs/screenshots/activity.png",
+        "https://raw.githubusercontent.com/zheerkhalid/diskforge/main/docs/screenshots/alerts.png",
+        "https://raw.githubusercontent.com/zheerkhalid/diskforge/main/docs/screenshots/benchmark.png",
+        "https://raw.githubusercontent.com/zheerkhalid/diskforge/main/docs/screenshots/drive-2.png",
+        "https://raw.githubusercontent.com/zheerkhalid/diskforge/main/docs/screenshots/health-2.png",
+        "https://raw.githubusercontent.com/zheerkhalid/diskforge/main/docs/screenshots/history-1.png",
+        "https://raw.githubusercontent.com/zheerkhalid/diskforge/main/docs/screenshots/overview-light.png",
+        "https://raw.githubusercontent.com/zheerkhalid/diskforge/main/docs/screenshots/overview.png",
+        "https://raw.githubusercontent.com/zheerkhalid/diskforge/main/docs/screenshots/surface.png",
+        "https://raw.githubusercontent.com/zheerkhalid/diskforge/main/docs/screenshots/tools.png"
+      ],
+      "assets": {
+        "setup": "DiskForge-Setup.exe",
+        "portable": "DiskForge-*-portable-x64.zip",
+        "exe": "DiskForge.exe"
+      },
+      "detect": {
+        "inno_app_id": "{05FB2F7F-2710-420F-9DA0-704957867E2D}",
+        "display_name": "DiskForge"
+      }
     }
   ]
 }
