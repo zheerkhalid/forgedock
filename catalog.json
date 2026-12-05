@@ -740,27 +740,30 @@
     {
       "id": "veilforge",
       "name": "VeilForge",
-      "tagline": "File and folder locker.",
+      "tagline": "Hide and lock files and folders.",
       "category": "Security",
       "status": "available",
       "description": [
         "A file and folder locker for Windows.",
-        "Pick files or folders and lock them, hide them so they cannot be found by name, or leave a stand-in that asks for your master password before it opens. Nothing is encrypted or rewritten, so locking is instant and unlocking puts everything back exactly as it was.",
+        "Set a master password, add files and folders to the list, and they are hidden and locked: gone from File Explorer, Windows Search and listings that show hidden files. Or keep them in place as locked, read only, unable to run programs, or invisible. Nothing is encrypted or rewritten, so protecting is instant and unlocking puts everything back exactly as it was.",
         "VeilForge is not encryption: it protects against normal use of your Windows account, not against an administrator, another operating system or disk tools. There is no password recovery."
       ],
       "features": [
+        "Hide and lock (the default): the item is moved to a locked holding folder under a random name, so it cannot be found by name, even with hidden files shown",
         "Lock: the item stays in place but cannot be opened, listed, overwritten or deleted",
-        "Hide: the item is moved to a protected holding folder under a random name, so it cannot be found by name",
-        "Ask on open: a stand-in asks for the master password, opens the item, and protects it again when you close it",
-        "One list of protected items with groups, search, lock all and unlock all",
-        "Crash-safe journal; the item list is stored encrypted with rolling backups",
-        "Health check, repair and panic restore",
-        "Optional Explorer right-click menu",
+        "Ask for password on open: a stand-in asks for the master password and protects the item again when you close it",
+        "Read only: can be opened and copied, but not changed, added to or deleted",
+        "Block programs: no program inside a folder can start, including ones saved later",
+        "Invisible: hidden from Explorer and Search but still usable by programs (weaker than Hide and lock)",
+        "Patterns such as *.docx that also protect matching files added later",
+        "Clear traces: removes recent items, recent documents, typed paths and Run box entries for protected items",
+        "Full command line for scripts; the password is never a command-line argument",
+        "Export and import the list, sealed with the master password",
+        "Removing VeilForge needs the master password",
+        "Crash-safe journal, health check, repair and panic restore",
         "Unlocking restores location, name, permissions, attributes and dates exactly",
-        "Hotkey that locks everything at once, also as VeilForge.exe --lock-now",
-        "Wrong-password log: tells you if someone tried while you were away",
-        "Kurdish, Arabic and other right-to-left names shown properly",
-        "Lock screen shows items still open and locks them in one click"
+        "Hotkey that locks everything at once, and a wrong-password log",
+        "Kurdish, Arabic and other right-to-left names shown properly"
       ],
       "specs": {
         "platform": "Windows 10 and 11 (64-bit)",
@@ -778,12 +781,15 @@
       "screenshots": [
         "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/main.png",
         "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/protect.png",
+        "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/protect-mode.png",
+        "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/patterns.png",
+        "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/pattern.png",
         "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/prompt.png",
         "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/details.png",
         "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/health.png",
+        "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/settings-tools.png",
         "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/unlock.png",
-        "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/panic.png",
-        "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/settings.png"
+        "https://raw.githubusercontent.com/zheerkhalid/veilforge/main/docs/screenshots/panic.png"
       ],
       "assets": {
         "setup": "VeilForge-Setup.exe",
