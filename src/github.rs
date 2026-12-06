@@ -157,6 +157,12 @@ fn simple_file_name(name: &str) -> bool {
 /// Reads a `releases/latest` answer. Assets that do not live under the
 /// repository's own release downloads are dropped.
 pub fn parse_release(json: &str, repo: &str) -> Result<Release, ApiError> {
+    parse_release_of(json, OWNER, repo)
+}
+
+/// [`parse_release`] for a repository of any owner: only assets under
+/// `https://github.com/<owner>/<repo>/releases/download/` are kept.
+pub fn parse_release_of(json: &str, owner: &str, repo: &str) -> Result<Release, ApiError> {
     let raw: RawRelease =
         serde_json::from_str(json).map_err(|e| ApiError::BadAnswer(e.to_string()))?;
     let assets = raw
@@ -164,7 +170,7 @@ pub fn parse_release(json: &str, repo: &str) -> Result<Release, ApiError> {
         .into_iter()
         .filter(|a| {
             simple_file_name(&a.name)
-                && net::is_release_asset_url(&a.browser_download_url, Some(repo))
+                && net::is_release_asset_url_of(&a.browser_download_url, owner, Some(repo))
         })
         .map(|a| Asset {
             sha256: a
@@ -180,8 +186,12 @@ pub fn parse_release(json: &str, repo: &str) -> Result<Release, ApiError> {
         .collect();
     let page = raw
         .html_url
-        .filter(|u| u.starts_with(&format!("https://github.com/{OWNER}/")))
-        .unwrap_or_else(|| format!("https://github.com/{OWNER}/{repo}/releases/latest"));
+        .filter(|u| {
+            u.to_ascii_lowercase()
+                .starts_with(&format!("https://github.com/{owner}/{repo}/").to_ascii_lowercase())
+                && net::parse_https(u).is_some()
+        })
+        .unwrap_or_else(|| format!("https://github.com/{owner}/{repo}/releases/latest"));
     Ok(Release {
         tag: raw.tag_name,
         published: raw.published_at.unwrap_or_default(),
@@ -193,18 +203,29 @@ pub fn parse_release(json: &str, repo: &str) -> Result<Release, ApiError> {
 
 /// Asks the API for the latest release of `zheerkhalid/<repo>`.
 pub fn fetch_latest(repo: &str) -> Result<Release, ApiError> {
-    let url = format!("https://api.github.com/repos/{OWNER}/{repo}/releases/latest");
+    fetch_latest_of(&net::WinHttp, OWNER, repo)
+}
+
+/// The API address of a repository's latest release.
+pub fn latest_url(owner: &str, repo: &str) -> String {
+    format!("https://api.github.com/repos/{owner}/{repo}/releases/latest")
+}
+
+/// Asks the API for the latest release of `<owner>/<repo>`. Only that one
+/// address may be requested.
+pub fn fetch_latest_of(http: &dyn net::Http, owner: &str, repo: &str) -> Result<Release, ApiError> {
+    let url = latest_url(owner, repo);
     let headers = [
         "Accept: application/vnd.github+json",
         "X-GitHub-Api-Version: 2022-11-28",
     ];
-    let resp = net::get(&url, &headers, 2 << 20).map_err(|e| match e {
+    let resp = net::get_with(http, &url, &headers, 2 << 20, &|u| u == url).map_err(|e| match e {
         NetError::Unreachable(m) => ApiError::Offline(m),
         other => ApiError::BadAnswer(other.to_string()),
     })?;
     classify(resp.status, resp.rate_remaining, resp.rate_reset)?;
     let text = String::from_utf8_lossy(&resp.body);
-    parse_release(&text, repo)
+    parse_release_of(&text, owner, repo)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

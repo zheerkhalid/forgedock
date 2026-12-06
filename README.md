@@ -13,7 +13,7 @@ Browse the apps with descriptions, screenshots and specifications, install them 
   <img alt="Platform" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows11&logoColor=white" />
   <img alt="Rust" src="https://img.shields.io/badge/Rust-stable-B7410E?style=for-the-badge&logo=rust&logoColor=white" />
   <img alt="License" src="https://img.shields.io/badge/License-MIT-6366F1?style=for-the-badge" />
-  <img alt="EXE size" src="https://img.shields.io/badge/EXE-5.0%20MB-EC4899?style=for-the-badge" />
+  <img alt="EXE size" src="https://img.shields.io/badge/EXE-5.9%20MB-EC4899?style=for-the-badge" />
 </p>
 
 <p>
@@ -26,6 +26,7 @@ Browse the apps with descriptions, screenshots and specifications, install them 
 
 [**Features**](#-features) ·
 [**The apps**](#-the-apps) ·
+[**Other free apps**](#-other-free-apps) ·
 [**Screenshots**](#%EF%B8%8F-screenshots) ·
 [**Download**](#-download) ·
 [**How it works**](#-how-it-works) ·
@@ -115,6 +116,35 @@ Browse the apps with descriptions, screenshots and specifications, install them 
 | [ArchiveForge](https://github.com/zheerkhalid/archiveforge) | Open, extract and create zip, 7z, RAR, tar and ISO archives, safely |
 | [PlayForge](https://github.com/zheerkhalid/playforge) | Classic media player on libmpv: docked panels, options tree, every key remappable |
 
+## 🌍 Other free apps
+
+A separate section in the left bar lists free software **made by other people**, which ForgeDock can download from its official source and install for you:
+
+> These apps are made by other people. ForgeDock downloads them from their official sources; Zheer Khalid doesn't develop or check their code.
+
+| App | Made by | Licence | Comes from |
+|---|---|---|---|
+| [VLC media player](https://www.videolan.org/vlc/) | VideoLAN | GPL-2.0-or-later | download.videolan.org (SHA-256 and signature checked), or winget |
+| [MPC-HC](https://github.com/clsid2/mpc-hc) | clsid2 and the MPC-HC team | GPL-3.0 | GitHub releases, or winget |
+| [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) | Ahmed Nefzaoui | GPL-3.0 | GitHub releases |
+| [PhotoCraft](https://github.com/storytold/photocraft) | ArtCraft (Learning Machines) | MIT or Apache-2.0 | GitHub releases (MSI, signed) |
+| [WordCraft](https://github.com/storytold/wordcraft) | ArtCraft (Learning Machines) | MIT or Apache-2.0 | GitHub releases (MSI, signed) |
+| [GridCraft](https://github.com/storytold/gridcraft) | ArtCraft (Learning Machines) | MIT or Apache-2.0 | GitHub releases (MSI, signed) |
+
+- **Before downloading** you see the file, its size, the address it comes from and how it will be checked.
+- **After downloading** ForgeDock checks the size and the SHA-256 the publisher published (GitHub's digest, or VideoLAN's `.sha256` file), and the Authenticode signature. A file that fails is deleted; a file signed by someone other than the expected publisher is not opened.
+- **You are asked again** before the installer opens. It runs normally and may ask for administrator permission. "Quick install" is offered only where the makers document unattended switches (VLC's `/S`, the ArtCraft MSIs' `/qn`).
+- **Portable ZIPs** unpack to `%LOCALAPPDATA%\ForgeDock\apps\<app>`, with an optional Start-menu shortcut.
+- **Uninstall** starts the app's own uninstaller. Icons are loaded from each project's own repository; none are bundled.
+- The list is [`catalog-community.json`](catalog-community.json), separate from the Forge catalogue.
+
+<table>
+<tr>
+<td width="50%" align="center"><b>Other free apps</b><br><img src="docs/screenshots/other-apps.png" alt="Other free apps" /></td>
+<td width="50%" align="center"><b>Before installing</b><br><img src="docs/screenshots/other-apps-install.png" alt="Install confirmation" /></td>
+</tr>
+</table>
+
 ## 🖼️ Screenshots
 
 <table>
@@ -142,7 +172,7 @@ Get it from the [**latest release**](https://github.com/zheerkhalid/forgedock/re
 |---|---|
 | `ForgeDock-Setup.exe` | Per-user installer with shortcuts and an uninstaller |
 | `ForgeDock-x.y.z-portable-x64.zip` | Portable: unzip and run |
-| `ForgeDock.exe` | The bare 5.0 MB EXE |
+| `ForgeDock.exe` | The bare 5.9 MB EXE |
 
 ## ⚙️ How it works
 
@@ -153,7 +183,8 @@ Get it from the [**latest release**](https://github.com/zheerkhalid/forgedock/re
 
 Good to know:
 
-- This is a first release. Downloading, version checks and installed-app detection have been tested by running them; the Install, Update and Uninstall buttons have not yet been clicked through by hand.
+- The Other free apps section was tested with a stand-in for the network and a fake installer runner, and its version checks and signature checks against the real sources; no third-party installer was run while building it.
+- Downloading, version checks and installed-app detection have been tested by running them; the Install, Update and Uninstall buttons have not yet been clicked through by hand.
 - "Update all" opens each installer as its download finishes, so several can be open at once.
 - ForgeDock does not update itself yet; get new versions from this page.
 

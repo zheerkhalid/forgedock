@@ -1,6 +1,6 @@
 [package]
 name = "forgedock"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 description = "App manager and marketplace for the Forge family of Windows apps: browse, install, update and remove them"
 authors = ["Zheer Khalid (https://zheer.dev)"]
@@ -28,12 +28,20 @@ winreg = "0.52"
 rfd = { version = "0.15", default-features = false }
 # SHA-256 of downloaded release files.
 sha2 = "0.10"
+# Unpacking portable ZIPs of the other free apps.
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [dependencies.windows]
 version = "0.58"
 features = [
     "Win32_Foundation",
     "Win32_Networking_WinHttp",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_Security_Cryptography_Catalog",
+    "Win32_Security_Cryptography_Sip",
+    "Win32_Security_WinTrust",
+    "Win32_System_Com",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ]

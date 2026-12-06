@@ -1,6 +1,6 @@
 //! Finds installed copies of the catalogue's apps in the uninstall registry
 //! keys. Every app in the family is installed by Inno Setup, whose key is
-//! named `<AppId>_is1`.
+//! named `<AppId>_is1`; the other free apps are matched in `community`.
 
 use crate::actions::Launch;
 use crate::catalog::Detect;
@@ -17,6 +17,8 @@ pub struct RegEntry {
     pub install_location: String,
     pub uninstall_string: String,
     pub per_user: bool,
+    pub publisher: String,
+    pub display_icon: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -79,7 +81,7 @@ pub fn find(entries: &[RegEntry], detect: &Detect) -> Option<Installed> {
     })
 }
 
-/// Reads the Inno Setup entries from HKCU and both views of HKLM.
+/// Reads the uninstall entries from HKCU and both views of HKLM.
 pub fn scan() -> Vec<RegEntry> {
     use winreg::enums::*;
     use winreg::RegKey;
@@ -94,9 +96,6 @@ pub fn scan() -> Vec<RegEntry> {
             continue;
         };
         for name in key.enum_keys().flatten() {
-            if !is_inno_key(&name) {
-                continue;
-            }
             let Ok(sub) = key.open_subkey_with_flags(&name, access) else {
                 continue;
             };
@@ -106,6 +105,8 @@ pub fn scan() -> Vec<RegEntry> {
                 display_version: get("DisplayVersion"),
                 install_location: get("InstallLocation"),
                 uninstall_string: get("UninstallString"),
+                publisher: get("Publisher"),
+                display_icon: get("DisplayIcon"),
                 key_name: name,
                 per_user,
             };
@@ -196,6 +197,7 @@ mod tests {
             install_location: "C:\\Program Files\\UnForge\\".into(),
             uninstall_string: "\"C:\\Program Files\\UnForge\\unins000.exe\"".into(),
             per_user: false,
+            ..Default::default()
         }
     }
 

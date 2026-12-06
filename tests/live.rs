@@ -68,3 +68,43 @@ fn live_catalog_and_icon() {
         assert_eq!(shot.status, 200, "{}", app.screenshots[0]);
     }
 }
+
+#[test]
+#[ignore = "needs the network"]
+fn live_other_free_apps_latest_versions() {
+    // Asks each app's own source for its latest version; downloads nothing.
+    let cat = forgedock::community::Catalog::embedded();
+    for e in &cat.apps {
+        let latest = forgedock::community::fetch_latest(&net::WinHttp, e).expect("latest");
+        let setup = latest.setup.as_ref().expect("an x64 installer");
+        println!(
+            "{}: {} {} {:?} bytes, sha256 from {:?}, portable {:?}",
+            e.id,
+            latest.version,
+            setup.name,
+            setup.size,
+            setup.checksum_from,
+            latest.portable.as_ref().map(|p| &p.name)
+        );
+        assert!(setup.sha256.is_some(), "{}", e.id);
+        assert!(setup.size.is_some(), "{}", e.id);
+    }
+}
+
+#[test]
+#[ignore = "needs files downloaded beforehand; set FORGEDOCK_VERIFY_DIR"]
+fn signatures_of_downloaded_installers() {
+    // Reads (never runs) installers saved in a folder, e.g. D:\fd-verify-tmp.
+    let Some(dir) = std::env::var_os("FORGEDOCK_VERIFY_DIR") else {
+        return;
+    };
+    let mut entries: Vec<_> = std::fs::read_dir(dir).unwrap().flatten().collect();
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let name = entry.file_name().to_string_lossy().to_lowercase();
+        if name.ends_with(".exe") || name.ends_with(".msi") {
+            let sig = forgedock::signature::check(&entry.path());
+            println!("{}: {}", entry.file_name().to_string_lossy(), sig.describe());
+        }
+    }
+}

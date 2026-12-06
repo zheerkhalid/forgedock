@@ -7,6 +7,13 @@ use crate::installed::RegEntry;
 use std::collections::HashMap;
 
 const RELEASES: &str = include_str!("../assets/demo-releases.json");
+/// The other free apps' latest versions, recorded from their sources.
+const COMMUNITY: &str = include_str!("../assets/demo-community.json");
+
+/// Latest versions of the other free apps, by id.
+pub fn community_latest() -> HashMap<String, crate::community::Latest> {
+    serde_json::from_str(COMMUNITY).unwrap_or_default()
+}
 
 /// Release information by repository name.
 pub fn releases() -> HashMap<String, Release> {
@@ -36,6 +43,8 @@ pub fn registry() -> Vec<RegEntry> {
             uninstall_string: format!("\"{folder}\\unins000.exe\""),
             install_location: format!("{folder}\\"),
             per_user,
+            publisher: "Zheer Khalid".to_string(),
+            display_icon: format!("{folder}\\{name}.exe"),
         }
     };
     vec![
@@ -44,6 +53,27 @@ pub fn registry() -> Vec<RegEntry> {
         entry("KeepForge", "1.0.0", true),
         entry("WireForge", "1.0.0", true),
         entry("TwinForge", "1.0.0", true),
+        // Two of the other free apps: VLC one version behind, MPC-HC current.
+        RegEntry {
+            key_name: "VLC media player".into(),
+            display_name: "VLC media player".into(),
+            display_version: "3.0.23".into(),
+            install_location: "C:\\Program Files\\VideoLAN\\VLC".into(),
+            uninstall_string: "\"C:\\Program Files\\VideoLAN\\VLC\\uninstall.exe\"".into(),
+            per_user: false,
+            publisher: "VideoLAN".into(),
+            display_icon: "C:\\Program Files\\VideoLAN\\VLC\\vlc.exe,0".into(),
+        },
+        RegEntry {
+            key_name: "{2ACBF1FA-F5C3-4B19-A774-B22A31F231B9}_is1".into(),
+            display_name: "MPC-HC 2.8.5 (64-bit)".into(),
+            display_version: "2.8.5".into(),
+            install_location: "C:\\Program Files\\MPC-HC\\".into(),
+            uninstall_string: "\"C:\\Program Files\\MPC-HC\\unins000.exe\"".into(),
+            per_user: false,
+            publisher: "MPC-HC Team".into(),
+            display_icon: "C:\\Program Files\\MPC-HC\\mpc-hc64.exe".into(),
+        },
     ]
 }
 
@@ -70,5 +100,23 @@ mod tests {
             .filter(|a| crate::installed::find(&reg, &a.detect).is_some())
             .count();
         assert_eq!(installed, 5);
+    }
+
+    #[test]
+    fn demo_data_covers_every_other_free_app() {
+        let cat = crate::community::Catalog::embedded();
+        let latest = community_latest();
+        for e in &cat.apps {
+            let l = latest.get(&e.id).expect("recorded release");
+            assert!(crate::version::parse(&l.version).len() >= 2, "{}", e.id);
+            let setup = l.setup.as_ref().expect("installer");
+            assert!(setup.sha256.is_some() && setup.size.is_some(), "{}", e.id);
+            assert!(l.portable.is_some(), "{}", e.id);
+        }
+        let reg = registry();
+        let vlc = crate::community::find(&reg, &cat.get("vlc").unwrap().detect).unwrap();
+        assert!(crate::version::is_newer(&latest["vlc"].version, &vlc.version));
+        assert!(crate::community::find(&reg, &cat.get("mpc-hc").unwrap().detect).is_some());
+        assert!(crate::community::find(&reg, &cat.get("photocraft").unwrap().detect).is_none());
     }
 }

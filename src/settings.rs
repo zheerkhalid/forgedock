@@ -71,6 +71,11 @@ impl Dirs {
     pub fn installers(&self) -> PathBuf {
         self.root.join("downloads")
     }
+
+    /// Portable copies of the other free apps, one folder each.
+    pub fn apps(&self) -> PathBuf {
+        self.root.join("apps")
+    }
 }
 
 impl Settings {

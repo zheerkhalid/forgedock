@@ -4,11 +4,13 @@
 
 pub mod actions;
 pub mod catalog;
+pub mod community;
 pub mod demo;
 pub mod github;
 pub mod installed;
 pub mod net;
 pub mod settings;
+pub mod signature;
 pub mod ui;
 pub mod version;
 

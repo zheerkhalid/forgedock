@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "apps": [
+    {
+      "id": "vlc",
+      "name": "VLC media player",
+      "author": "VideoLAN",
+      "homepage": "https://www.videolan.org/vlc/",
+      "source": "https://code.videolan.org/videolan/vlc",
+      "repo": "videolan/vlc",
+      "licence": "GPL-2.0-or-later",
+      "category": "Media",
+      "description": "Plays almost any video or music file, DVDs, audio CDs and network streams, with no extra codecs to install.",
+      "note": "",
+      "icon": "https://raw.githubusercontent.com/videolan/vlc/master/share/icons/256x256/vlc.png",
+      "accent": "#E85E00",
+      "exe": "vlc.exe",
+      "signer": "VideoLAN",
+      "install": {
+        "type": "direct",
+        "hosts": ["update.videolan.org", "download.videolan.org"],
+        "version_url": "https://update.videolan.org/vlc/status-win-x64",
+        "setup_url": "https://download.videolan.org/pub/videolan/vlc/{version}/win64/vlc-{version}-win64.exe",
+        "portable_url": "https://download.videolan.org/pub/videolan/vlc/{version}/win64/vlc-{version}-win64.zip",
+        "checksum_suffix": ".sha256",
+        "quick_args": "/L=1033 /S"
+      },
+      "winget": "VideoLAN.VLC",
+      "detect": {
+        "key": "VLC media player",
+        "display_name": "VLC media player",
+        "publisher": "VideoLAN"
+      }
+    },
+    {
+      "id": "mpc-hc",
+      "name": "MPC-HC",
+      "author": "clsid2 and the MPC-HC team",
+      "homepage": "https://github.com/clsid2/mpc-hc",
+      "source": "https://github.com/clsid2/mpc-hc",
+      "repo": "clsid2/mpc-hc",
+      "licence": "GPL-3.0",
+      "category": "Media",
+      "description": "Media Player Classic - Home Cinema: a light, fast video and music player for Windows with a simple, classic window and its own built-in codecs.",
+      "note": "",
+      "icon": "",
+      "accent": "#3C6E9F",
+      "exe": "mpc-hc64.exe",
+      "signer": "",
+      "install": {
+        "type": "github_release",
+        "setup": "MPC-HC.*.x64.exe",
+        "portable": "MPC-HC.*.x64.zip",
+        "quick_args": ""
+      },
+      "winget": "clsid2.mpc-hc",
+      "detect": {
+        "key": "{2ACBF1FA-F5C3-4B19-A774-B22A31F231B9}_is1",
+        "display_name": "MPC-HC",
+        "publisher": "MPC-HC Team"
+      }
+    },
+    {
+      "id": "misterdownloadmanager",
+      "name": "Mister Download Manager",
+      "author": "Ahmed Nefzaoui",
+      "homepage": "https://misterdownloadmanager.com",
+      "source": "https://github.com/anefzaoui/misterdownloadmanager",
+      "repo": "anefzaoui/misterdownloadmanager",
+      "licence": "GPL-3.0",
+      "category": "Internet",
+      "description": "A download manager: splits downloads into parts to finish them sooner, resumes broken ones, schedules them, takes over from the browser and also handles torrents.",
+      "note": "",
+      "icon": "https://raw.githubusercontent.com/anefzaoui/misterdownloadmanager/main/docs/images/logo.png",
+      "accent": "#2A78D6",
+      "exe": "misterdownloadmanager.exe",
+      "signer": "",
+      "install": {
+        "type": "github_release",
+        "setup": "MisterDownloadManager-*-setup.exe",
+        "portable": "MisterDownloadManager-*-portable.zip",
+        "quick_args": ""
+      },
+      "winget": "",
+      "detect": {
+        "key": "{667DB4D8-32C2-4487-A0E5-5825BF29778C}_is1",
+        "display_name": "Mister Download Manager",
+        "publisher": "Ahmed Nefzaoui"
+      }
+    },
+    {
+      "id": "photocraft",
+      "name": "PhotoCraft",
+      "author": "ArtCraft (Learning Machines)",
+      "homepage": "https://getartcraft.com/apps/photocraft",
+      "source": "https://github.com/storytold/photocraft",
+      "repo": "storytold/photocraft",
+      "licence": "MIT or Apache-2.0",
+      "category": "Graphics",
+      "description": "A photo and image editor with layers, masks, adjustment layers, brushes and text, that opens and saves Photoshop PSD files.",
+      "note": "Its makers call it early alpha: expect missing features.",
+      "icon": "https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/256x256/apps/ai.storyteller.photocraft.png",
+      "accent": "#2F7BF5",
+      "exe": "photocraft.exe",
+      "signer": "Learning Machines Inc",
+      "install": {
+        "type": "github_release",
+        "setup": "photocraft-*-windows-x64.msi",
+        "portable": "photocraft-*-windows-x64-portable.zip",
+        "quick_args": "/qn"
+      },
+      "winget": "",
+      "detect": {
+        "key": "",
+        "display_name": "PhotoCraft",
+        "publisher": "Learning Machines"
+      }
+    },
+    {
+      "id": "wordcraft",
+      "name": "WordCraft",
+      "author": "ArtCraft (Learning Machines)",
+      "homepage": "https://getartcraft.com/apps/wordcraft",
+      "source": "https://github.com/storytold/wordcraft",
+      "repo": "storytold/wordcraft",
+      "licence": "MIT or Apache-2.0",
+      "category": "Office",
+      "description": "A word processor with a ribbon, styles, tables, track changes and mail merge that reads and writes Word .docx files.",
+      "note": "",
+      "icon": "https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/256x256/apps/ai.storyteller.wordcraft.png",
+      "accent": "#2B47B5",
+      "exe": "wordcraft.exe",
+      "signer": "Learning Machines Inc",
+      "install": {
+        "type": "github_release",
+        "setup": "wordcraft-*-windows-x64.msi",
+        "portable": "wordcraft-*-windows-x64-portable.zip",
+        "quick_args": "/qn"
+      },
+      "winget": "",
+      "detect": {
+        "key": "",
+        "display_name": "WordCraft",
+        "publisher": "Learning Machines"
+      }
+    },
+    {
+      "id": "gridcraft",
+      "name": "GridCraft",
+      "author": "ArtCraft (Learning Machines)",
+      "homepage": "https://getartcraft.com/apps/gridcraft",
+      "source": "https://github.com/storytold/gridcraft",
+      "repo": "storytold/gridcraft",
+      "licence": "MIT or Apache-2.0",
+      "category": "Office",
+      "description": "A spreadsheet with formulas, tables, charts, pivot tables and conditional formatting.",
+      "note": "",
+      "icon": "https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/256x256/apps/ai.storyteller.gridcraft.png",
+      "accent": "#147A40",
+      "exe": "gridcraft.exe",
+      "signer": "Learning Machines Inc",
+      "install": {
+        "type": "github_release",
+        "setup": "gridcraft-*-windows-x64.msi",
+        "portable": "gridcraft-*-windows-x64-portable.zip",
+        "quick_args": "/qn"
+      },
+      "winget": "",
+      "detect": {
+        "key": "",
+        "display_name": "GridCraft",
+        "publisher": "Learning Machines"
+      }
+    }
+  ]
+}

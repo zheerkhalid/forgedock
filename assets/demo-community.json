@@ -1,0 +1,122 @@
+{
+ "vlc": {
+  "version": "3.0.24",
+  "published": "",
+  "notes": "VideoLAN and the VLC development team present VLC 3.0.24 \"Vetinari\".\nVLC 3.0.24 is a major security update. It includes over 130 security fixes across VLC and its bundled libraries. It upgrades FFmpeg from 4.4 to 8.1.2, updates 49 libraries, adds ATRAC decoding, MP4 CEA-708 captions, SRT listener mode and NV12 DirectShow capture support. It improves support for Qt 6 and RIST. It also fixes slow Windows startup when Daylight Saving Time changes.",
+  "page": "https://www.videolan.org/vlc/",
+  "setup": {
+   "name": "vlc-3.0.24-win64.exe",
+   "url": "https://download.videolan.org/pub/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.exe",
+   "size": 46269360,
+   "sha256": "d711e1e1fe52052748c39080c7dce63f6b7e4c315efedf1774a3f1957b782ff3",
+   "checksum_from": "download.videolan.org"
+  },
+  "portable": {
+   "name": "vlc-3.0.24-win64.zip",
+   "url": "https://download.videolan.org/pub/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.zip",
+   "size": 82765861,
+   "sha256": "fcf30850371ad10c9373cc4f0f4501e7dee49e3e9ae9f20c72fb2661a1ca6323",
+   "checksum_from": "download.videolan.org"
+  }
+ },
+ "mpc-hc": {
+  "version": "2.8.5",
+  "published": "2026-11-06T16:23:20Z",
+  "notes": "[Donations](https://github.com/clsid2/mpc-hc/issues/383) are appreciated. There is now a PayPal option.\n\n### Changes from 2.8.4 to 2.8.5:\n\nUpdates:\n* Updated LAV Filters to version 0.83-20-gd8d8a\n* Updated MPC Video Renderer to version 0.11.2.2638\n\nChanges/additions:\n* Significant performance improvements in internal subtitle renderer for rendering complex subtitles\n* Added an option to draw rounded corners when using an opaque box for default subtitle style\n* Added hotkey entry for opening \"Show history\" dialog\n\nFixes:\n* Lots of small fixes and improvements\n\n### Full changelog\n\nFull list of **[all changes](https://github.com/clsid2/mpc-hc/issues/4014)** since start of this project.\n\n### Overview of features\n\nA lot of people seem to be unaware of some of the awesome features that have been added to MPC-HC in the past years. Here is a list of useful options and features that everyone should know about:\n<details><summary><ins>Click to expand</ins></summary>\n\n* Play HDR video\nThis requires using either MPC Video Renderer (MPCVR) or [madVR](http://forum.doom9.org/showthread.php?t=146228).\nThese renderers can be selected here:\nOptions > Playback > Output\nWith other video renderers, the colors will be wrong!\nMPCVR is included and is the recommended and default renderer for modern systems. MadVR needs to be installed separately. MPCVR also supports Dolby Vision. MadVR does not.\nFor optimal performance you should change the hardware decoder to D3D11 in LAV Video Decoder settings when using MPCVR on Windows 10/11, because this renderer uses DirectX11.\n* The installer of MPC-HC is very basic (and that will not change).\nI therefore recommend using [K-Lite Codec Pack](http://codecguide.com/download_kl.htm). That includes MPC-HC and other essential components. It has a very advanced installation that can automatically create file associations, and helps you with easy configuration of important MPC-HC settings, such as preferred subtitle language(s). It also does automatic configuration of renderer and hardware decoding, for best performance and HDR support.\nThe Standard version should be sufficient for most people. Use Full version of you like to use MadVR.\n* Modern GUI Theme (Dark or Light) or the old classic theme\nOptions > Player > User Interface\nIt is also possible to change the height of the seekbar and size of the toolbar buttons.\nPlus there are options to show audio/video details in the statusbar, such as codec and resolution.\n* Customizable toolbar buttons",
+  "page": "https://github.com/clsid2/mpc-hc/releases/tag/2.8.5",
+  "setup": {
+   "name": "MPC-HC.2.8.5.x64.exe",
+   "url": "https://github.com/clsid2/mpc-hc/releases/download/2.8.5/MPC-HC.2.8.5.x64.exe",
+   "size": 23200143,
+   "sha256": "ef3b3273130f5e4312e608de0253bdc3b96187ef73655603719812973649437e",
+   "checksum_from": "GitHub"
+  },
+  "portable": {
+   "name": "MPC-HC.2.8.5.x64.zip",
+   "url": "https://github.com/clsid2/mpc-hc/releases/download/2.8.5/MPC-HC.2.8.5.x64.zip",
+   "size": 28574866,
+   "sha256": "164372dc972c3980ba4bbe89df68e2afa517dca6f3a7613b21039db0ffc98db6",
+   "checksum_from": "GitHub"
+  }
+ },
+ "misterdownloadmanager": {
+  "version": "0.5.2",
+  "published": "2026-11-09T22:07:32Z",
+  "notes": "**On a Mac?** The `-experimental` files are fresh builds for Mac (Apple Silicon and Intel) that we haven't tried ourselves yet. Want to be among the first? Give them a go and tell us how it went in an [issue](https://github.com/anefzaoui/misterdownloadmanager/issues).\n\nA big fixes release: YouTube and video downloads, crashes and freezes, downloads on slow disks, the Mac helper, plus a Safari extension, far more file types and a few new columns and options.\n\n### Added\n\n- **Torrent → Files…**: the list of a torrent's files for any torrent, running, stopped or finished, with a box to choose each (also a Files… button in File Properties).\n- **Two columns for torrents in the download list** ([#357](https://github.com/anefzaoui/misterdownloadmanager/issues/357)): **Peers** (those a torrent has connected while it runs, seeders and leechers alike) and **Share ratio** (what it has sent against what it took), after **Transfer rate**. A layout saved before them gets them there.\n- The extension's **Media on this page** can name a file after its page: **Prefix media file names with the page title** puts the page's title before the file's own name. Off as installed.\n- **Far more file types taken from the browser by default** ([#382](https://github.com/anefzaoui/misterdownloadmanager/issues/382)): AI models and datasets (GGUF, SAFETENSORS, CKPT, PT, ONNX, PARQUET...), 3D and CAD (GLB, FBX, OBJ, STL, BLEND, STEP...), design and camera RAW files, ebooks, Office files, DAT, disk images and split archives. A list you never edited gains them; one you edited stays yours.\n- **A Safari extension, inside the Mac app:** a click on a link to a file type MDM takes goes to MDM, and so do the right-click items, the button over videos and **Media on this page**, as in the other browsers. Safari gives extensions no access to its downloads, so a download a page starts by itself stays with Safari, and the browser's proxy is not shared. See [Browser integration](https://github.com/anefzaoui/misterdownloadmanager/blob/v0.5.2/docs/browser-integration.md#safari-macos).\n- Help: what to do when an antivirus or VirusTotal flags MDM, and how to check your copy is the real one.\n\n### Changed\n\n- In English, the **Last Try Date** and **Added** columns follow the system's 12- or 24-hour clock: `Oct 28 9:44:12 PM 2026` when Windows uses a 12-hour clock, and **Added** starts wide enough for it ([#392](https://github.com/anefzaoui/misterdownloadmanager/issues/392)).\n\n### Fixed\n\n- With no tray icon to come back from, closing or minimizing the main window now leaves it in the taskbar, with downloads still going, instead of hiding it with no way back. **Options → General → Keep running when closing the window** (on by default) makes closing quit MDM when unticked ([#457](https://github.com/anefzaoui/misterdownloadmanager/pull/457)).\n- Crash reports: a crash monitor that can't open its connection no longer makes MDM wait five seconds at start or stays behind as a second process ([#458](https://git",
+  "page": "https://github.com/anefzaoui/misterdownloadmanager/releases/tag/v0.5.2",
+  "setup": {
+   "name": "MisterDownloadManager-0.5.2-setup.exe",
+   "url": "https://github.com/anefzaoui/misterdownloadmanager/releases/download/v0.5.2/MisterDownloadManager-0.5.2-setup.exe",
+   "size": 17065873,
+   "sha256": "a8c9586fd6e9c6385e3b85242bb658e029be1b9d81ed0911200e272c380ec31d",
+   "checksum_from": "GitHub"
+  },
+  "portable": {
+   "name": "MisterDownloadManager-0.5.2-portable.zip",
+   "url": "https://github.com/anefzaoui/misterdownloadmanager/releases/download/v0.5.2/MisterDownloadManager-0.5.2-portable.zip",
+   "size": 19934831,
+   "sha256": "0907a6c6aed5c4967e89549e883147d2b33b073e6f8b0d914dff84d32f3b7cf7",
+   "checksum_from": "GitHub"
+  }
+ },
+ "photocraft": {
+  "version": "0.24.1",
+  "published": "2026-12-06T01:24:08Z",
+  "notes": "## What's Changed\n* Integration batch integration-photocraft-20261205-38 by @autocraft-bot[bot] in https://github.com/storytold/photocraft/pull/20833\n* Crop: a new crop rectangle's start corner snaps (#19823) by @davidmann4 in https://github.com/storytold/photocraft/pull/20696\n* Crop: handle drags snap without drawing smart guides (#19824) by @davidmann4 in https://github.com/storytold/photocraft/pull/20709\n* Integration batch integration-photocraft-20261205-42 by @autocraft-bot[bot] in https://github.com/storytold/photocraft/pull/20853\n* Path Selection: smart guides while a shape's path is dragged (#19818) by @davidmann4 in https://github.com/storytold/photocraft/pull/20661\n* Toolbar: hold or right-click the \"•••\" slot to open its Edit Toolbar flyout by @davidmann4 in https://github.com/storytold/photocraft/pull/20739\n* Start-up: overlap one-time work with window creation (#20818) by @davidmann4 in https://github.com/storytold/photocraft/pull/20825\n* Integration batch integration-photocraft-20261205-41 by @autocraft-bot[bot] in https://github.com/storytold/photocraft/pull/20843\n* Integration batch integration-photocraft-20261205-43 by @autocraft-bot[bot] in https://github.com/storytold/photocraft/pull/20867\n* Use Free Transform Path label for resolved path and shape boxes by @Terra854 in https://github.com/storytold/photocraft/pull/19115\n* ci-test-times: call the GitHub API instead of running gh by @FredApps in https://github.com/storytold/photocraft/pull/20866\n* Integration batch integration-photocraft-20261205-48 by @autocraft-bot[bot] in https://github.com/storytold/photocraft/pull/20911\n* Smart guides: vertical equal-spacing arrows with open heads (#19830) by @davidmann4 in https://github.com/storytold/photocraft/pull/20734\n* Refuse raster layer mask drops onto the Background by @yoriswind in https://github.com/storytold/photocraft/pull/20876\n* Integration batch integration-photocraft-20261205-49 by @autocraft-bot[bot] in https://github.com/storytold/photocraft/pull/20912\n* View > Snap To > Slices: Move drags snap to user slice edges (#19609) by @Higgs32584 in https://github.com/storytold/photocraft/pull/20865\n* Integration batch integration-photocraft-20261205-50 by @autocraft-bot[bot] in https://github.com/storytold/photocraft/pull/20913\n* Frame from Layers and Convert to Frame: enabled by the layer's kind by @qvest-ssels in https://github.com/storytold/photocraft/pull/18212\n* Brush HUD opacity drag: allow reaching 0 % (#17618) by @dholzric in https://github.com/storytold/photocraft/pull/19450\n* Integration batch integration-photocraft-20261205-53 by @autocraft-bot[bot] in https://github.com/storytold/photocraft/pull/20921\n* Type: add Reset Character for the selected type layers by @qvest-ssels in https://github.com/storytold/photocraft/pull/18220\n* Edit > Toolbar: the Customize Toolbar dialog (#14616) by @davidmann4 in https://github.com/storytold/photocraft/pull/20129\n* Gradient tool: on-canvas edits of a live gradient record their own H",
+  "page": "https://github.com/storytold/photocraft/releases/tag/v0.24.1",
+  "setup": {
+   "name": "photocraft-0.24.1-windows-x64.msi",
+   "url": "https://github.com/storytold/photocraft/releases/download/v0.24.1/photocraft-0.24.1-windows-x64.msi",
+   "size": 163803136,
+   "sha256": "f6c51e6b6ea6b219d5e350ef63b43e928d4ac80b289e2d42b09cedbd8c1b121e",
+   "checksum_from": "GitHub"
+  },
+  "portable": {
+   "name": "photocraft-0.24.1-windows-x64-portable.zip",
+   "url": "https://github.com/storytold/photocraft/releases/download/v0.24.1/photocraft-0.24.1-windows-x64-portable.zip",
+   "size": 205841399,
+   "sha256": "816ab59bd9f198df85be8306c41793c3e15d642e443d302f77c93e05636408c7",
+   "checksum_from": "GitHub"
+  }
+ },
+ "wordcraft": {
+  "version": "0.20.1",
+  "published": "2026-12-04T20:49:51Z",
+  "notes": "## What's Changed\n* Release 0.20.1: maximize and full screen on Windows again (#8838) by @skylartaylor in https://github.com/storytold/wordcraft/pull/8914\n\n\n**Full Changelog**: https://github.com/storytold/wordcraft/compare/v0.20.0...v0.20.1",
+  "page": "https://github.com/storytold/wordcraft/releases/tag/v0.20.1",
+  "setup": {
+   "name": "wordcraft-0.20.1-windows-x64.msi",
+   "url": "https://github.com/storytold/wordcraft/releases/download/v0.20.1/wordcraft-0.20.1-windows-x64.msi",
+   "size": 130940928,
+   "sha256": "6bcbf05ee46c1c0f314cc5a28f1f61586bf566d08c0b60cff3c0fef7a4bfe018",
+   "checksum_from": "GitHub"
+  },
+  "portable": {
+   "name": "wordcraft-0.20.1-windows-x64-portable.zip",
+   "url": "https://github.com/storytold/wordcraft/releases/download/v0.20.1/wordcraft-0.20.1-windows-x64-portable.zip",
+   "size": 167137536,
+   "sha256": "7b1c94e508c971306dd7dbfa2cbdc9c5aaab2f3b6338475a4b305668ba084dd9",
+   "checksum_from": "GitHub"
+  }
+ },
+ "gridcraft": {
+  "version": "0.20.0",
+  "published": "2026-11-29T04:23:55Z",
+  "notes": "## Highlights\n\n- Improvements to charts, pivot refresh, filtering, CSV import, and printing.\n- Spreadsheet compatibility fixes covering formulas, table resizing, sorting, and preserved chart XML.\n\n## Parity delta\n\nThe command catalog increased from 281/296 (94.9%) to 282/296 (95.3%), adding Decorative Text. All 282 implemented catalog commands are available through the engine registry used by the CLI and MCP server. This measures command coverage, not complete feature fidelity.\n\n\n\n## What's Changed\n* fix(engine): calculated pivot fields may not build arrays from scalars by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3812\n* fix(mcp): send the control token only to a loopback address by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3814\n* fix(formula): bound the wrappers stacked on one path of a parsed formula by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3813\n* print: bound the print area to the grid; render charts once and budget picture and chart output by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3314\n* Security: one work budget across every call of a lifted function by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3197\n* check, xtask stats: visited directories keyed by (dev, inode); stats reads only regular files by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3287\n* engine: index merges and bound the page in HTML export and clipboard HTML by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3266\n* engine: work limits for Advanced Filter, Remove Duplicates, filters, AutoFit, macro footprints; range sizes saturate by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3295\n* CI: nightly release dry run by @FredApps in https://github.com/storytold/gridcraft/pull/3820\n* xlsx: read .xls through craft-xls by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3840\n* xlsx, engine: CSV and SYLK through craft-csv by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3841\n* xlsx: encrypted workbooks through craft-offcrypto and craft-cfb by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3842\n* xlsx: OPC packages through craft-opc; craft-libs at aa84415b by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3843\n* xlsx: .xls data validation from craft-xls by @dylanmtaylor in https://github.com/storytold/gridcraft/pull/3844\n* Insert: WordArt (insert.wordArt) (#784) by @vangel76 in https://github.com/storytold/gridcraft/pull/789\n* Shift+arrows, Enter and Tab no longer get stuck on a merged cell by @vangel76 in https://github.com/storytold/gridcraft/pull/3624\n* Grid: resizing several selected columns applies the width on release (#1082) by @vangel76 in https://github.com/storytold/gridcraft/pull/1135\n* LINEST, LOGEST, TREND, GROWTH: solve by Householder QR (#3322) by @vangel76 in https://github.com/storytold/gridcraft/pull/3323\n* PDF: writer cleanup, q nesting limit, image dedupe, style only on ch",
+  "page": "https://github.com/storytold/gridcraft/releases/tag/v0.20.0",
+  "setup": {
+   "name": "gridcraft-0.20.0-windows-x64.msi",
+   "url": "https://github.com/storytold/gridcraft/releases/download/v0.20.0/gridcraft-0.20.0-windows-x64.msi",
+   "size": 50204672,
+   "sha256": "1c257edf62fad88e4bf0a737e22a635230b9181cb4452725c0aeb69c4e7e388d",
+   "checksum_from": "GitHub"
+  },
+  "portable": {
+   "name": "gridcraft-0.20.0-windows-x64-portable.zip",
+   "url": "https://github.com/storytold/gridcraft/releases/download/v0.20.0/gridcraft-0.20.0-windows-x64-portable.zip",
+   "size": 63113797,
+   "sha256": "947fc02b71b3b9a7ee69fa4e3f3c769427349f2e2da588a2c06bf471021563ca",
+   "checksum_from": "GitHub"
+  }
+ }
+}

@@ -9,10 +9,10 @@
 use crate::catalog::OWNER;
 use sha2::{Digest, Sha256};
 use std::ffi::c_void;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use windows::core::{w, HSTRING, PCWSTR};
+use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Networking::WinHttp::*;
 
 pub const USER_AGENT: &str = "ForgeDock";
@@ -66,6 +66,11 @@ fn plain_segments(path: &str) -> Option<Vec<&str>> {
 /// True for `https://github.com/zheerkhalid/<repo>/releases/download/<tag>/<file>`.
 /// With `repo` given, the repository must be that one.
 pub fn is_release_asset_url(url: &str, repo: Option<&str>) -> bool {
+    is_release_asset_url_of(url, OWNER, repo)
+}
+
+/// True for `https://github.com/<owner>/<repo>/releases/download/<tag>/<file>`.
+pub fn is_release_asset_url_of(url: &str, owner: &str, repo: Option<&str>) -> bool {
     let Some((host, path)) = parse_https(url) else {
         return false;
     };
@@ -76,7 +81,7 @@ pub fn is_release_asset_url(url: &str, repo: Option<&str>) -> bool {
         return false;
     };
     segs.len() == 6
-        && segs[0].eq_ignore_ascii_case(OWNER)
+        && segs[0].eq_ignore_ascii_case(owner)
         && repo.is_none_or(|r| segs[1].eq_ignore_ascii_case(r))
         && segs[2] == "releases"
         && segs[3] == "download"
@@ -85,12 +90,12 @@ pub fn is_release_asset_url(url: &str, repo: Option<&str>) -> bool {
 /// Where a release download may be redirected to: GitHub's own download
 /// hosts, or another release file of the same publisher.
 pub fn is_allowed_redirect(url: &str) -> bool {
-    match parse_https(url) {
-        Some((host, _)) => {
-            DOWNLOAD_HOSTS.contains(&host.as_str()) || is_release_asset_url(url, None)
-        }
-        None => false,
-    }
+    is_github_download_host(url) || is_release_asset_url(url, None)
+}
+
+/// True for an HTTPS address on one of GitHub's release download hosts.
+pub fn is_github_download_host(url: &str) -> bool {
+    matches!(parse_https(url), Some((host, _)) if DOWNLOAD_HOSTS.contains(&host.as_str()))
 }
 
 /// What plain GET requests may fetch: the publisher's releases on the GitHub
@@ -149,13 +154,13 @@ impl std::fmt::Display for NetError {
             NetError::Unreachable(e) => {
                 write!(
                     f,
-                    "Could not reach GitHub. Check your internet connection. ({e})"
+                    "Could not reach the server. Check your internet connection. ({e})"
                 )
             }
             NetError::TooLarge => f.write_str("The server sent an unexpectedly large answer."),
             NetError::Blocked(host) => write!(
                 f,
-                "Refused: the download pointed outside GitHub's download servers ({host})."
+                "Refused: the address is not one of the app's official sources ({host})."
             ),
             NetError::Status(s) => write!(f, "The server answered with status {s}."),
             NetError::Cancelled => f.write_str("Cancelled."),
@@ -165,6 +170,10 @@ impl std::fmt::Display for NetError {
 }
 
 struct Handle(*mut c_void);
+
+// SAFETY: WinHTTP handles are not tied to the thread that opened them; a
+// handle is only ever used by one thread at a time (whoever owns the Reply).
+unsafe impl Send for Handle {}
 
 impl Drop for Handle {
     fn drop(&mut self) {
@@ -192,7 +201,14 @@ struct Conn {
     _session: Handle,
 }
 
-fn open(host: &str, path: &str, headers: &[&str], receive_ms: i32) -> Result<Conn, NetError> {
+fn open(
+    method: &str,
+    host: &str,
+    path: &str,
+    headers: &[&str],
+    receive_ms: i32,
+) -> Result<Conn, NetError> {
+    let method = HSTRING::from(method);
     let host = HSTRING::from(host);
     let path = HSTRING::from(path);
     let agent = HSTRING::from(USER_AGENT);
@@ -233,7 +249,7 @@ fn open(host: &str, path: &str, headers: &[&str], receive_ms: i32) -> Result<Con
         }
         let request = Handle(WinHttpOpenRequest(
             connect.0,
-            w!("GET"),
+            &method,
             &path,
             PCWSTR::null(),
             PCWSTR::null(),
@@ -326,21 +342,84 @@ impl Conn {
     }
 }
 
+// ---------------------------------------------------------------------------
+// The transport, behind a trait so tests can stand in for the network
+// ---------------------------------------------------------------------------
+
+/// One answer: status, the headers ForgeDock reads, and the body as a stream.
+pub struct Reply {
+    pub status: u32,
+    pub location: Option<String>,
+    pub length: Option<u64>,
+    pub rate_remaining: Option<u64>,
+    pub rate_reset: Option<u64>,
+    pub body: Box<dyn std::io::Read + Send>,
+}
+
+/// Sends one request and never follows redirects. The address has already
+/// been checked by the caller.
+pub trait Http: Sync {
+    fn send(&self, method: &str, url: &str, headers: &[&str]) -> Result<Reply, NetError>;
+}
+
+/// The real transport: WinHTTP.
+pub struct WinHttp;
+
+struct ConnBody(Conn);
+
+impl std::io::Read for ConnBody {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        self.0.read(buf).map_err(|e| std::io::Error::other(e.to_string()))
+    }
+}
+
+impl Http for WinHttp {
+    fn send(&self, method: &str, url: &str, headers: &[&str]) -> Result<Reply, NetError> {
+        let (host, path) = parse_https(url).ok_or_else(|| NetError::Blocked(short(url)))?;
+        let receive_ms = if method == "GET" { 30_000 } else { 15_000 };
+        let conn = open(method, &host, &path, headers, receive_ms)?;
+        let status = conn.status()?;
+        let number = |name: &str| conn.header(name).and_then(|v| v.parse::<u64>().ok());
+        Ok(Reply {
+            status,
+            location: conn.header("Location"),
+            length: number("Content-Length"),
+            rate_remaining: number("X-RateLimit-Remaining"),
+            rate_reset: number("X-RateLimit-Reset"),
+            body: Box::new(ConnBody(conn)),
+        })
+    }
+}
+
+fn short(url: &str) -> String {
+    url.split('?').next().unwrap_or("").chars().take(80).collect()
+}
+
+fn read_err(e: std::io::Error) -> NetError {
+    NetError::Unreachable(format!("read: {e}"))
+}
+
 /// `GET` of an allowed address (see [`is_allowed_fetch`]). No redirects.
 pub fn get(url: &str, headers: &[&str], max_body: usize) -> Result<Response, NetError> {
-    if !is_allowed_fetch(url) {
-        return Err(NetError::Blocked(url.chars().take(80).collect()));
+    get_with(&WinHttp, url, headers, max_body, &is_allowed_fetch)
+}
+
+/// `GET` of an address that `allowed` accepts. No redirects.
+pub fn get_with(
+    http: &dyn Http,
+    url: &str,
+    headers: &[&str],
+    max_body: usize,
+    allowed: &dyn Fn(&str) -> bool,
+) -> Result<Response, NetError> {
+    if parse_https(url).is_none() || !allowed(url) {
+        return Err(NetError::Blocked(short(url)));
     }
-    let (host, path) = parse_https(url).ok_or_else(|| NetError::Blocked(url.into()))?;
-    let conn = open(&host, &path, headers, 15_000)?;
-    let status = conn.status()?;
-    let number = |name: &str| conn.header(name).and_then(|v| v.parse::<u64>().ok());
-    let rate_remaining = number("X-RateLimit-Remaining");
-    let rate_reset = number("X-RateLimit-Reset");
+    let mut reply = http.send("GET", url, headers)?;
     let mut body = Vec::new();
     let mut chunk = vec![0u8; 32 * 1024];
     loop {
-        let n = conn.read(&mut chunk)?;
+        let n = reply.body.read(&mut chunk).map_err(read_err)?;
         if n == 0 {
             break;
         }
@@ -350,10 +429,10 @@ pub fn get(url: &str, headers: &[&str], max_body: usize) -> Result<Response, Net
         body.extend_from_slice(&chunk[..n]);
     }
     Ok(Response {
-        status,
+        status: reply.status,
         body,
-        rate_remaining,
-        rate_reset,
+        rate_remaining: reply.rate_remaining,
+        rate_reset: reply.rate_reset,
     })
 }
 
@@ -368,6 +447,16 @@ pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// The next address of a redirect: absolute, or a path on the same host.
+fn redirect_target(current: &str, location: &str) -> String {
+    if location.starts_with('/') && !location.starts_with("//") {
+        if let Some((host, _)) = parse_https(current) {
+            return format!("https://{host}{location}");
+        }
+    }
+    location.to_string()
+}
+
 /// Downloads a release file of `repo` to `dest`. The first address must be a
 /// release asset of the publisher on github.com; every redirect must stay on
 /// GitHub's download hosts. `max_size` caps what is written.
@@ -379,32 +468,48 @@ pub fn download(
     progress: &AtomicU64,
     cancel: &AtomicBool,
 ) -> Result<Downloaded, NetError> {
+    download_with(
+        &WinHttp,
+        url,
+        &|u| is_release_asset_url(u, Some(repo)),
+        &is_allowed_redirect,
+        dest,
+        max_size,
+        progress,
+        cancel,
+    )
+}
+
+/// Follows up to five redirects by hand. The first address must pass
+/// `first_ok`, every later one `redirect_ok`, and all of them must be HTTPS.
+/// Returns the final answer (status 200) and the address it came from.
+fn follow(
+    http: &dyn Http,
+    method: &str,
+    url: &str,
+    headers: &[&str],
+    first_ok: &dyn Fn(&str) -> bool,
+    redirect_ok: &dyn Fn(&str) -> bool,
+) -> Result<Reply, NetError> {
     let mut current = url.to_string();
     for hop in 0..6 {
-        let allowed = if hop == 0 {
-            is_release_asset_url(&current, Some(repo))
-        } else {
-            is_allowed_redirect(&current)
-        };
-        let parsed = parse_https(&current).filter(|_| allowed);
-        let Some((host, path)) = parsed else {
-            return Err(NetError::Blocked(
-                current
-                    .split('?')
-                    .next()
-                    .unwrap_or("")
-                    .chars()
-                    .take(80)
-                    .collect(),
-            ));
-        };
-        let conn = open(&host, &path, &["Accept: application/octet-stream"], 30_000)?;
-        match conn.status()? {
-            200 => return save_body(&conn, dest, max_size, progress, cancel),
+        let allowed = parse_https(&current).is_some()
+            && if hop == 0 {
+                first_ok(&current)
+            } else {
+                redirect_ok(&current)
+            };
+        if !allowed {
+            return Err(NetError::Blocked(short(&current)));
+        }
+        let reply = http.send(method, &current, headers)?;
+        match reply.status {
+            200 => return Ok(reply),
             301 | 302 | 303 | 307 | 308 => {
-                current = conn
-                    .header("Location")
+                let location = reply
+                    .location
                     .ok_or_else(|| NetError::Unreachable("redirect without an address".into()))?;
+                current = redirect_target(&current, &location);
             }
             other => return Err(NetError::Status(other)),
         }
@@ -412,8 +517,43 @@ pub fn download(
     Err(NetError::Unreachable("too many redirects".into()))
 }
 
+/// The size a download will have, from a `HEAD` request that follows the
+/// same redirect rules as the download. `None` when the server does not say.
+pub fn head_length(
+    http: &dyn Http,
+    url: &str,
+    first_ok: &dyn Fn(&str) -> bool,
+    redirect_ok: &dyn Fn(&str) -> bool,
+) -> Result<Option<u64>, NetError> {
+    Ok(follow(http, "HEAD", url, &[], first_ok, redirect_ok)?.length)
+}
+
+/// Downloads `url` to `dest` (through `dest.part`), hashing as it goes.
+/// `max_size` caps what is written; `cancel` stops it between chunks.
+#[allow(clippy::too_many_arguments)]
+pub fn download_with(
+    http: &dyn Http,
+    url: &str,
+    first_ok: &dyn Fn(&str) -> bool,
+    redirect_ok: &dyn Fn(&str) -> bool,
+    dest: &Path,
+    max_size: u64,
+    progress: &AtomicU64,
+    cancel: &AtomicBool,
+) -> Result<Downloaded, NetError> {
+    let reply = follow(
+        http,
+        "GET",
+        url,
+        &["Accept: application/octet-stream"],
+        first_ok,
+        redirect_ok,
+    )?;
+    save_body(reply.body, dest, max_size, progress, cancel)
+}
+
 fn save_body(
-    conn: &Conn,
+    mut body: Box<dyn std::io::Read + Send>,
     dest: &Path,
     max_size: u64,
     progress: &AtomicU64,
@@ -435,7 +575,7 @@ fn save_body(
             if cancel.load(Ordering::Relaxed) {
                 return Err(NetError::Cancelled);
             }
-            let n = conn.read(&mut chunk)?;
+            let n = body.read(&mut chunk).map_err(read_err)?;
             if n == 0 {
                 break;
             }

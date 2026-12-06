@@ -125,6 +125,25 @@ pub fn run(launch: &Launch) -> Result<(), String> {
     shell_execute(&launch.file, &launch.params)
 }
 
+/// Starts a program given by its full path; app execution aliases (such as
+/// winget.exe) count as present.
+pub fn run_program(launch: &Launch) -> Result<(), String> {
+    let path = Path::new(&launch.file);
+    if !path.is_absolute() || std::fs::symlink_metadata(path).is_err() {
+        return Err(format!("{} was not found.", launch.file));
+    }
+    shell_execute(&launch.file, &launch.params)
+}
+
+/// Opens an HTTPS page of another publisher. The caller checks that the
+/// address is one listed in the catalogue.
+pub fn open_https(url: &str) -> Result<(), String> {
+    if net::parse_https(url).is_none() {
+        return Err("That address is not one ForgeDock opens.".to_string());
+    }
+    shell_execute(url, "")
+}
+
 /// Opens one of the publisher's pages in the default browser.
 pub fn open_page(url: &str) -> Result<(), String> {
     if !is_allowed_page(url) {

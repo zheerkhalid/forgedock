@@ -4,6 +4,8 @@ use super::theme::{self, pal, pal_ctx, semibold, Icon};
 use super::widgets;
 use crate::actions;
 use crate::catalog::{App as CatApp, Catalog};
+use crate::community::{self, Found, Latest};
+use crate::signature::Signature;
 use crate::github::{self, ApiError, AssetKind, Cached, Release};
 use crate::installed::{self, Installed, RegEntry};
 use crate::net;
@@ -13,7 +15,7 @@ use eframe::egui::{
     self, vec2, Align, Align2, CornerRadius, Frame, Layout, Margin, Rect, RichText, Sense, Stroke,
     TextureHandle,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -37,8 +39,59 @@ pub(super) enum Tab {
     Discover,
     Installed,
     Updates,
+    Community,
     Settings,
     About,
+}
+
+/// How an app of the "Other free apps" section is installed.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Method {
+    Installer,
+    Portable,
+    Winget,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum CState {
+    NoDownload,
+    NotInstalled,
+    Installed,
+    Update,
+}
+
+/// The dialogs of the "Other free apps" section.
+pub(super) enum CDialog {
+    /// Before anything is downloaded: what, from where, how big, how checked.
+    Confirm {
+        id: String,
+        method: Method,
+        quick: bool,
+        shortcut: bool,
+        update: bool,
+    },
+    /// After download and checks: ask before the installer runs.
+    Run {
+        id: String,
+        path: PathBuf,
+        signature: Signature,
+        quick: bool,
+    },
+    Uninstall {
+        id: String,
+    },
+}
+
+pub(super) enum CReady {
+    Installer {
+        path: PathBuf,
+        signature: Signature,
+        quick: bool,
+    },
+    Portable {
+        exe: PathBuf,
+        shortcut: Option<Result<(), String>>,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -87,6 +140,12 @@ pub(super) enum Action {
     Url(String),
     Cancel(String),
     Refresh,
+    CInstall(String),
+    CUpdate(String),
+    COpen(String),
+    CAskUninstall(String),
+    CUrl(String),
+    CCancel(String),
 }
 
 enum Msg {
@@ -100,6 +159,14 @@ enum Msg {
     Registry(Vec<RegEntry>),
     Image(String, Option<egui::ColorImage>),
     JobDone(String, JobKind, Result<PathBuf, String>),
+    CCatalog(Box<community::Catalog>, Source),
+    CLatest {
+        id: String,
+        latest: Option<Box<Latest>>,
+        error: Option<ApiError>,
+    },
+    CDone,
+    CJobDone(String, Result<CReady, String>),
 }
 
 struct Toast {
@@ -145,6 +212,18 @@ pub struct App {
     rx: Receiver<Msg>,
     pub(super) logo: Option<TextureHandle>,
     shot: Option<Shot>,
+    pub(super) community: Arc<community::Catalog>,
+    pub(super) c_source: Source,
+    pub(super) c_latest: HashMap<String, Latest>,
+    pub(super) c_found: HashMap<String, Found>,
+    pub(super) c_error: Option<ApiError>,
+    pub(super) c_checking: bool,
+    pub(super) c_category: Option<String>,
+    pub(super) c_jobs: HashMap<String, Job>,
+    pub(super) c_dialog: Option<CDialog>,
+    pub(super) winget: Option<PathBuf>,
+    /// Icons of the other free apps: exact addresses from their entries.
+    extra_images: HashSet<String>,
 }
 
 /// Starts the window.
@@ -230,6 +309,7 @@ impl App {
                 );
             }
         }
+        let community = Arc::new(community::Catalog::embedded());
         let (tx, rx) = channel();
         let mut app = App {
             dirs,
@@ -266,7 +346,19 @@ impl App {
                 frames: 0,
                 requested: false,
             }),
+            community,
+            c_source: Source::BuiltIn,
+            c_latest: HashMap::new(),
+            c_found: HashMap::new(),
+            c_error: None,
+            c_checking: false,
+            c_category: None,
+            c_jobs: HashMap::new(),
+            c_dialog: None,
+            winget: None,
+            extra_images: HashSet::new(),
         };
+        app.allow_community_icons();
         if app.demo {
             let by_repo = demo::releases();
             for a in &app.catalog.apps {
@@ -275,9 +367,14 @@ impl App {
                 }
             }
             app.registry = demo::registry();
+            app.c_latest = demo::community_latest();
+            app.winget = Some(PathBuf::from(
+                "C:\\Users\\Alex\\AppData\\Local\\Microsoft\\WindowsApps\\winget.exe",
+            ));
             app.recompute_installed();
         } else {
             app.registry = installed::scan();
+            app.winget = community::winget_path();
             app.recompute_installed();
             let online = app.settings.check_at_start;
             app.refresh(ctx, github::CACHE_SECONDS, online);
@@ -298,6 +395,13 @@ impl App {
                 }
             }
             "installed" => self.tab = Tab::Installed,
+            "community" => self.tab = Tab::Community,
+            "community-install" => {
+                self.tab = Tab::Community;
+                if self.community.get(arg).is_some() {
+                    self.pending.push(Action::CInstall(arg.to_string()));
+                }
+            }
             "updates" => self.tab = Tab::Updates,
             "settings" => self.tab = Tab::Settings,
             "about" => self.tab = Tab::About,
@@ -316,6 +420,53 @@ impl App {
             .iter()
             .filter_map(|a| installed::find(&self.registry, &a.detect).map(|i| (a.id.clone(), i)))
             .collect();
+        let apps_root = self.dirs.apps();
+        self.c_found = self
+            .community
+            .apps
+            .iter()
+            .filter_map(|e| {
+                let found = community::find(&self.registry, &e.detect).or_else(|| {
+                    if self.demo {
+                        return None;
+                    }
+                    community::read_portable(&apps_root, &e.id).map(|(m, exe)| Found {
+                        version: m.version,
+                        location: community::portable_dir(&apps_root, &e.id)
+                            .display()
+                            .to_string(),
+                        uninstall_string: String::new(),
+                        display_icon: String::new(),
+                        per_user: true,
+                        portable: Some(exe),
+                    })
+                });
+                found.map(|f| (e.id.clone(), f))
+            })
+            .collect();
+    }
+
+    fn allow_community_icons(&mut self) {
+        self.extra_images = self
+            .community
+            .apps
+            .iter()
+            .filter(|e| !e.icon.is_empty() && e.icon_allowed(&e.icon))
+            .map(|e| e.icon.clone())
+            .collect();
+    }
+
+    pub(super) fn c_state(&self, e: &community::Entry) -> CState {
+        match (self.c_found.get(&e.id), self.c_latest.get(&e.id)) {
+            (Some(f), Some(l)) if version::is_newer(&l.version, &f.version) => CState::Update,
+            (Some(_), _) => CState::Installed,
+            (None, _) if self.c_methods(e).is_empty() && !self.c_checking => CState::NoDownload,
+            (None, _) => CState::NotInstalled,
+        }
+    }
+
+    pub(super) fn c_entry(&self, id: &str) -> Option<community::Entry> {
+        self.community.get(id).cloned()
     }
 
     pub(super) fn state(&self, app: &CatApp) -> AppState {
@@ -357,6 +508,7 @@ impl App {
     /// `max_age` seconds come from the cache; with `online` false nothing is
     /// requested at all.
     pub(super) fn refresh(&mut self, ctx: &egui::Context, max_age: u64, online: bool) {
+        self.refresh_community(ctx, max_age, online);
         if self.demo || self.checking {
             return;
         }
@@ -437,6 +589,93 @@ impl App {
         });
     }
 
+    /// The "Other free apps" list and the latest versions from each app's
+    /// own source, cached like the Forge apps' answers.
+    fn refresh_community(&mut self, ctx: &egui::Context, max_age: u64, online: bool) {
+        if self.demo || self.c_checking {
+            return;
+        }
+        self.c_checking = true;
+        self.c_error = None;
+        let tx = self.tx.clone();
+        let ctx = ctx.clone();
+        let cache = self.dirs.cache();
+        let current = self.community.clone();
+        std::thread::spawn(move || {
+            let saved = cache.join("catalog-community.json");
+            let mut catalog: Option<(community::Catalog, Source)> = None;
+            if online {
+                if let Ok(resp) = net::get(community::CATALOG_URL, &[], 1 << 20) {
+                    if resp.status == 200 {
+                        let text = String::from_utf8_lossy(&resp.body);
+                        if let Ok(cat) = community::Catalog::parse(&text) {
+                            let _ = std::fs::create_dir_all(&cache);
+                            let _ = std::fs::write(&saved, text.as_bytes());
+                            catalog = Some((cat, Source::Live));
+                        }
+                    }
+                }
+            }
+            if catalog.is_none() {
+                catalog = std::fs::read_to_string(&saved)
+                    .ok()
+                    .and_then(|t| community::Catalog::parse(&t).ok())
+                    .map(|c| (c, Source::Saved));
+            }
+            let apps = match &catalog {
+                Some((c, _)) => c.apps.clone(),
+                None => current.apps.clone(),
+            };
+            if let Some((c, source)) = catalog {
+                let _ = tx.send(Msg::CCatalog(Box::new(c), source));
+            }
+            let now = crate::now_epoch();
+            let mut blocked: Option<ApiError> = None;
+            for e in &apps {
+                if matches!(
+                    e.install,
+                    community::Install::None | community::Install::Winget
+                ) {
+                    continue;
+                }
+                let cached = community::load_cached(&cache, &e.id);
+                let fresh = cached
+                    .as_ref()
+                    .is_some_and(|c| now >= c.fetched_at && now - c.fetched_at < max_age);
+                let (latest, error) = if fresh || !online {
+                    (cached.map(|c| c.latest), None)
+                } else if let Some(err) = &blocked {
+                    (cached.map(|c| c.latest), Some(err.clone()))
+                } else {
+                    match community::fetch_latest(&net::WinHttp, e) {
+                        Ok(latest) => {
+                            let entry = community::Cached {
+                                fetched_at: now,
+                                latest,
+                            };
+                            community::store_cached(&cache, &e.id, &entry);
+                            (Some(entry.latest), None)
+                        }
+                        Err(err) => {
+                            if matches!(err, ApiError::Offline(_) | ApiError::RateLimited { .. }) {
+                                blocked = Some(err.clone());
+                            }
+                            (cached.map(|c| c.latest), Some(err))
+                        }
+                    }
+                };
+                let _ = tx.send(Msg::CLatest {
+                    id: e.id.clone(),
+                    latest: latest.map(Box::new),
+                    error,
+                });
+                ctx.request_repaint();
+            }
+            let _ = tx.send(Msg::CDone);
+            ctx.request_repaint();
+        });
+    }
+
     fn rescan_registry(&mut self, ctx: &egui::Context) {
         if self.demo || self.scanning {
             return;
@@ -465,7 +704,8 @@ impl App {
             Some(_) => return None,
             None => {}
         }
-        if !net::is_allowed_fetch(url) || !self.net_images {
+        let allowed = net::is_allowed_fetch(url) || self.extra_images.contains(url);
+        if !allowed || !self.net_images {
             self.images.insert(key, Img::Failed);
             return None;
         }
@@ -483,7 +723,8 @@ impl App {
         std::thread::spawn(move || {
             let cached = file.as_ref().and_then(|f| std::fs::read(f).ok());
             let bytes = cached.or_else(|| {
-                let resp = net::get(&url, &[], 12 << 20).ok()?;
+                let resp =
+                    net::get_with(&net::WinHttp, &url, &[], 12 << 20, &|u| u == url).ok()?;
                 (resp.status == 200).then_some(resp.body).inspect(|body| {
                     if let Some(f) = &file {
                         if let Some(parent) = f.parent() {
@@ -558,6 +799,26 @@ impl App {
                     self.images.insert(key, state);
                 }
                 Msg::JobDone(id, kind, result) => self.job_done(&id, kind, result),
+                Msg::CCatalog(cat, source) => {
+                    self.community = Arc::new(*cat);
+                    self.c_source = source;
+                    self.allow_community_icons();
+                    self.recompute_installed();
+                }
+                Msg::CLatest { id, latest, error } => {
+                    if let Some(l) = latest {
+                        self.c_latest.insert(id, *l);
+                    }
+                    if let Some(e) = error {
+                        let serious =
+                            matches!(e, ApiError::Offline(_) | ApiError::RateLimited { .. });
+                        if (serious || self.c_error.is_none()) && e != ApiError::NoRelease {
+                            self.c_error = Some(e);
+                        }
+                    }
+                }
+                Msg::CDone => self.c_checking = false,
+                Msg::CJobDone(id, result) => self.c_job_done(&id, result),
             }
         }
     }
@@ -697,6 +958,30 @@ impl App {
                     job.cancel.store(true, Ordering::Relaxed);
                 }
             }
+            Action::CInstall(id) => self.c_open_confirm(&id, false),
+            Action::CUpdate(id) => self.c_open_confirm(&id, true),
+            Action::COpen(id) => self.c_launch(&id),
+            Action::CAskUninstall(id) => {
+                if self.c_found.contains_key(&id) {
+                    self.c_dialog = Some(CDialog::Uninstall { id });
+                }
+            }
+            Action::CUrl(url) => {
+                let listed = self.community.apps.iter().any(|e| e.pages().contains(&url))
+                    || self.c_latest.values().any(|l| l.page == url);
+                if !listed {
+                    self.toast("That address is not one ForgeDock opens.", true);
+                } else if self.demo {
+                    self.toast(format!("Demo mode: would open {url}"), false);
+                } else if let Err(e) = actions::open_https(&url) {
+                    self.toast(e, true);
+                }
+            }
+            Action::CCancel(id) => {
+                if let Some(job) = self.c_jobs.get(&id) {
+                    job.cancel.store(true, Ordering::Relaxed);
+                }
+            }
             Action::Refresh => {
                 if self.demo {
                     self.toast("Demo mode: built-in data, nothing to refresh.", false);
@@ -730,6 +1015,247 @@ impl App {
     // Keyboard and screenshots
     // ----------------------------------------------------------------------------------
 
+    // ----------------------------------------------------------------------------------
+    // Other free apps: install, update, open, uninstall
+    // ----------------------------------------------------------------------------------
+
+    /// The ways an entry can be installed right now, best first.
+    pub(super) fn c_methods(&self, e: &community::Entry) -> Vec<Method> {
+        let latest = self.c_latest.get(&e.id);
+        let mut out = Vec::new();
+        if latest.is_some_and(|l| l.setup.is_some()) {
+            out.push(Method::Installer);
+        }
+        if latest.is_some_and(|l| l.portable.is_some()) && !e.exe.is_empty() {
+            out.push(Method::Portable);
+        }
+        if !e.winget.is_empty() && self.winget.is_some() {
+            out.push(Method::Winget);
+        }
+        // An app installed as a portable copy is updated the same way.
+        if self
+            .c_found
+            .get(&e.id)
+            .is_some_and(|f| f.portable.is_some())
+        {
+            out.sort_by_key(|m| *m != Method::Portable);
+        }
+        out
+    }
+
+    fn c_open_confirm(&mut self, id: &str, update: bool) {
+        let Some(e) = self.c_entry(id) else { return };
+        if self.c_jobs.contains_key(id) {
+            return;
+        }
+        match self.c_methods(&e).first() {
+            Some(&method) => {
+                self.c_dialog = Some(CDialog::Confirm {
+                    id: id.to_string(),
+                    method,
+                    quick: false,
+                    shortcut: true,
+                    update,
+                })
+            }
+            None => self.toast(
+                format!(
+                    "No Windows download of {} is known yet. Press Refresh, or open the project page.",
+                    e.name
+                ),
+                true,
+            ),
+        }
+    }
+
+    /// Starts the download (and checks) chosen in the confirmation dialog.
+    pub(super) fn c_start(
+        &mut self,
+        ctx: &egui::Context,
+        id: &str,
+        method: Method,
+        quick: bool,
+        shortcut: bool,
+    ) {
+        let Some(e) = self.c_entry(id) else { return };
+        if self.demo {
+            self.toast("Demo mode: nothing is downloaded or installed.", false);
+            return;
+        }
+        if method == Method::Winget {
+            let result = self
+                .winget
+                .clone()
+                .ok_or_else(|| "winget is not available on this PC.".to_string())
+                .and_then(|w| community::winget_launch(&w, &e))
+                .and_then(|l| community::Runner::run(&community::ShellRunner, &l));
+            match result {
+                Ok(()) => self.toast(
+                    format!("winget is installing {} in its own window.", e.name),
+                    false,
+                ),
+                Err(err) => self.toast(err, true),
+            }
+            return;
+        }
+        let latest = self.c_latest.get(id).cloned();
+        let file = latest.as_ref().and_then(|l| {
+            if method == Method::Portable {
+                l.portable.clone()
+            } else {
+                l.setup.clone()
+            }
+        });
+        let (Some(file), Some(latest)) = (file, latest) else {
+            self.toast(
+                format!("No download is known for {} yet. Press Refresh.", e.name),
+                true,
+            );
+            return;
+        };
+        let kind = if method == Method::Portable {
+            JobKind::Portable
+        } else {
+            JobKind::Install
+        };
+        let job = Job {
+            kind,
+            progress: Arc::new(AtomicU64::new(0)),
+            total: file.size.unwrap_or(0),
+            cancel: Arc::new(AtomicBool::new(false)),
+        };
+        let (progress, cancel) = (job.progress.clone(), job.cancel.clone());
+        self.c_jobs.insert(id.to_string(), job);
+        let tx = self.tx.clone();
+        let ctx = ctx.clone();
+        let id = id.to_string();
+        let dir = self.dirs.installers().join("other");
+        let apps_root = self.dirs.apps();
+        std::thread::spawn(move || {
+            let result = community::download(&net::WinHttp, &e, &file, &dir, &progress, &cancel)
+                .and_then(|path| {
+                    if method == Method::Portable {
+                        let exe =
+                            community::extract_portable(&path, &apps_root, &e, &latest.version);
+                        let _ = std::fs::remove_file(&path);
+                        let exe = exe?;
+                        let shortcut = shortcut.then(|| {
+                            community::shortcut_path(&e)
+                                .ok_or_else(|| "No Start menu folder.".to_string())
+                                .and_then(|lnk| community::create_shortcut(&lnk, &exe, &e.name))
+                        });
+                        Ok(CReady::Portable { exe, shortcut })
+                    } else {
+                        let signature = crate::signature::check(&path);
+                        Ok(CReady::Installer {
+                            path,
+                            signature,
+                            quick,
+                        })
+                    }
+                });
+            let _ = tx.send(Msg::CJobDone(id, result));
+            ctx.request_repaint();
+        });
+    }
+
+    fn c_job_done(&mut self, id: &str, result: Result<CReady, String>) {
+        self.c_jobs.remove(id);
+        let name = self
+            .c_entry(id)
+            .map(|e| e.name)
+            .unwrap_or_else(|| id.to_string());
+        match result {
+            Ok(CReady::Installer {
+                path,
+                signature,
+                quick,
+            }) => {
+                self.c_dialog = Some(CDialog::Run {
+                    id: id.to_string(),
+                    path,
+                    signature,
+                    quick,
+                });
+            }
+            Ok(CReady::Portable { exe, shortcut }) => {
+                let folder = exe
+                    .parent()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_default();
+                self.toast(format!("{name} is ready in {folder}"), false);
+                if let Some(Err(e)) = shortcut {
+                    self.toast(e, true);
+                }
+                self.recompute_installed();
+            }
+            Err(e) if e == net::NetError::Cancelled.to_string() => {
+                self.toast(format!("{name}: download cancelled."), false)
+            }
+            Err(e) => self.toast(format!("{name}: {e}"), true),
+        }
+    }
+
+    /// Runs a checked installer after the user said yes.
+    pub(super) fn c_run_installer(&mut self, id: &str, path: &std::path::Path, quick: bool) {
+        let Some(e) = self.c_entry(id) else { return };
+        let result = community::installer_launch(&e, path, quick)
+            .and_then(|l| community::Runner::run(&community::ShellRunner, &l));
+        match result {
+            Ok(()) => self.toast(
+                format!("The {} installer is open. Finish the steps there.", e.name),
+                false,
+            ),
+            Err(err) => self.toast(err, true),
+        }
+    }
+
+    fn c_launch(&mut self, id: &str) {
+        if self.demo {
+            self.toast("Demo mode: nothing is started.", false);
+            return;
+        }
+        let result = match (self.c_entry(id), self.c_found.get(id)) {
+            (Some(e), Some(f)) => {
+                community::open_launch(&e, f, community::app_path(&e.exe), &|p| p.is_file())
+            }
+            _ => Err("This app is not installed.".to_string()),
+        };
+        if let Err(e) = result.and_then(|l| community::Runner::run(&community::ShellRunner, &l)) {
+            self.toast(e, true);
+        }
+    }
+
+    pub(super) fn c_uninstall(&mut self, id: &str) {
+        if self.demo {
+            self.toast("Demo mode: nothing is uninstalled.", false);
+            return;
+        }
+        let (Some(e), Some(found)) = (self.c_entry(id), self.c_found.get(id).cloned()) else {
+            return;
+        };
+        if found.portable.is_some() {
+            let lnk = community::shortcut_path(&e);
+            match community::remove_portable(&self.dirs.apps(), &e, lnk.as_deref()) {
+                Ok(()) => {
+                    self.toast(format!("{} was removed.", e.name), false);
+                    self.recompute_installed();
+                }
+                Err(err) => self.toast(err, true),
+            }
+            return;
+        }
+        let result = community::uninstall_launch(&found)
+            .and_then(|l| community::Runner::run(&community::ShellRunner, &l));
+        match result {
+            Ok(()) => self.toast(
+                format!("{}'s uninstaller is open. Finish the steps there.", e.name),
+                false,
+            ),
+            Err(err) => self.toast(err, true),
+        }
+    }
+
     fn handle_keys(&mut self, ctx: &egui::Context) {
         let (esc, left, right, find, f5) = ctx.input(|i| {
             (
@@ -755,7 +1281,8 @@ impl App {
             }
             return;
         }
-        if esc && self.confirm_uninstall.is_none() && self.page.is_some() {
+        if esc && self.confirm_uninstall.is_none() && self.c_dialog.is_none() && self.page.is_some()
+        {
             self.page = None;
         }
         if find {
@@ -771,7 +1298,9 @@ impl App {
     }
 
     fn handle_screenshot(&mut self, ctx: &egui::Context) {
-        let busy = self.checking || self.images.values().any(|i| matches!(i, Img::Loading));
+        let busy = self.checking
+            || self.c_checking
+            || self.images.values().any(|i| matches!(i, Img::Loading));
         let Some(shot) = &mut self.shot else { return };
         ctx.request_repaint();
         shot.frames += 1;
@@ -848,14 +1377,33 @@ impl App {
                 ui.add_space(12.0);
                 let installed = self.installed.len();
                 let updates = self.update_count();
-                let items: [(Tab, Icon, &str, Option<usize>); 5] = [
+                let c_updates = self
+                    .community
+                    .apps
+                    .iter()
+                    .filter(|e| self.c_state(e) == CState::Update)
+                    .count();
+                let items: [(Tab, Icon, &str, Option<usize>); 6] = [
                     (Tab::Discover, Icon::SHOP, "Discover", None),
                     (Tab::Installed, Icon::APPS, "Installed", Some(installed)),
                     (Tab::Updates, Icon::SYNC, "Updates", Some(updates)),
+                    (Tab::Community, Icon::GLOBE, "Other free apps", Some(c_updates)),
                     (Tab::Settings, Icon::SETTINGS, "Settings", None),
                     (Tab::About, Icon::INFO, "About", None),
                 ];
                 for (tab, icon, label, count) in items {
+                    if tab == Tab::Community {
+                        ui.add_space(8.0);
+                        let (line, _) =
+                            ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
+                        ui.painter().rect_filled(line, CornerRadius::ZERO, p.border);
+                        ui.add_space(6.0);
+                        ui.label(
+                            RichText::new("   BY OTHER PEOPLE")
+                                .font(semibold(11.0))
+                                .color(p.faint),
+                        );
+                    }
                     if tab == Tab::Settings {
                         ui.add_space(8.0);
                         let (line, _) =
@@ -899,7 +1447,7 @@ impl App {
                         fg,
                     );
                     if let Some(n) = count {
-                        if tab == Tab::Updates && n > 0 {
+                        if matches!(tab, Tab::Updates | Tab::Community) && n > 0 {
                             let text = n.to_string();
                             let pill = Rect::from_center_size(
                                 rect.right_center() - vec2(22.0, 0.0),
@@ -968,6 +1516,7 @@ impl App {
                         Tab::Discover => "Discover",
                         Tab::Installed => "Installed",
                         Tab::Updates => "Updates",
+                        Tab::Community => "Other free apps",
                         Tab::Settings => "Settings",
                         Tab::About => "About",
                     };
@@ -975,7 +1524,7 @@ impl App {
                 }
             }
             widgets::right(ui, |ui| {
-                if self.checking {
+                if self.checking || self.c_checking {
                     ui.add(egui::Spinner::new().size(18.0));
                     ui.label(RichText::new("Checking…").color(p.muted));
                 } else if widgets::icon_button(ui, Icon::REFRESH, "Check for new versions (F5)")
@@ -984,7 +1533,10 @@ impl App {
                     self.pending.push(Action::Refresh);
                 }
                 let searchable = page.is_none()
-                    && matches!(self.tab, Tab::Discover | Tab::Installed | Tab::Updates);
+                    && matches!(
+                        self.tab,
+                        Tab::Discover | Tab::Installed | Tab::Updates | Tab::Community
+                    );
                 if searchable {
                     let edit = egui::TextEdit::singleline(&mut self.search)
                         .hint_text(Icon::SEARCH.with("Search apps"))
@@ -1026,7 +1578,7 @@ impl App {
     // Dialogs and toasts
     // ----------------------------------------------------------------------------------
 
-    fn modal_frame(ctx: &egui::Context, margin: i8) -> Frame {
+    pub(super) fn modal_frame(ctx: &egui::Context, margin: i8) -> Frame {
         let p = pal_ctx(ctx);
         Frame::new()
             .fill(p.card)
@@ -1232,7 +1784,7 @@ impl eframe::App for App {
             }
             ctx.request_repaint_after(Duration::from_secs(2));
         }
-        if !self.jobs.is_empty() {
+        if !self.jobs.is_empty() || !self.c_jobs.is_empty() {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
 
@@ -1252,6 +1804,7 @@ impl eframe::App for App {
                         Tab::Discover => self.discover_ui(ui),
                         Tab::Installed => self.installed_ui(ui),
                         Tab::Updates => self.updates_ui(ui),
+                        Tab::Community => self.community_ui(ui),
                         Tab::Settings => self.settings_ui(ui),
                         Tab::About => self.about_ui(ui),
                     },
@@ -1260,6 +1813,7 @@ impl eframe::App for App {
 
         self.lightbox_dialog(ctx);
         self.confirm_dialog(ctx);
+        self.community_dialog(ctx);
         self.toasts_ui(ctx);
 
         for action in std::mem::take(&mut self.pending) {
@@ -1285,7 +1839,7 @@ impl eframe::App for App {
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
-        for job in self.jobs.values() {
+        for job in self.jobs.values().chain(self.c_jobs.values()) {
             job.cancel.store(true, Ordering::Relaxed);
         }
     }

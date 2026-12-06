@@ -759,8 +759,10 @@ impl App {
                             "ForgeDock contacts only GitHub: the catalogue, icons and screenshots \
                              from raw.githubusercontent.com, version information from \
                              api.github.com, and downloads from the publisher's releases on \
-                             github.com. It sends nothing about you or this PC, has no account \
-                             and no telemetry.",
+                             github.com. For the Other free apps it also contacts each app's \
+                             official source: its GitHub releases, or videolan.org for VLC (and \
+                             the mirror that site hands the download to). It sends nothing about \
+                             you or this PC, has no account and no telemetry.",
                         )
                         .wrap(),
                     );
