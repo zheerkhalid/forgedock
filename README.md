@@ -66,10 +66,10 @@ Browse the apps with descriptions, screenshots and specifications, install them 
 <td valign="top">
 
 ### ⬇️ Install and update
-- **Install** downloads the app's installer with a progress bar and starts it
-- **Update** when a newer version is out, and **Update all**
+- **Install** with the setup's own options (shortcuts, start with Windows, Explorer menu…) and **quietly**, without setup windows, or with the normal setup
+- **Update** when a newer version is out, and **Update all**, quietly and keeping your install options
 - **Portable ZIP** download to a folder of your choice
-- Open an installed app, or uninstall it after a confirmation
+- Open an installed app, or uninstall it (quietly) after a confirmation
 - **ForgeDock updates itself**, in the way it was installed (setup, portable folder or EXE)
 
 </td>
@@ -211,14 +211,17 @@ Add `--beta` to include pre-releases.
 - **The catalogue** is [`catalog.json`](catalog.json) in this repository. ForgeDock fetches it when it starts, so a new app appears without a new version of ForgeDock.
 - **Versions and downloads** come from each app's latest GitHub release. GitHub allows 60 such requests an hour without an account; ForgeDock caches answers for an hour and says so if the limit is reached.
 - **Installed apps** are found from Windows' own list of installed programs.
-- **Installing** runs the app's normal installer; you complete it as usual.
+- **Installing** shows the setup's own options (read from each app's Inno Setup script by [`scripts/install_options.py`](scripts/install_options.py) into the catalogue's `install_options`), then runs the setup quietly: `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /TASKS=<your choices> /LOG=<file>`. ForgeDock waits for it, checks Windows' list of installed programs and reports success, or the reason and the end of the setup log. Untick "Install quietly" to get the normal setup windows instead.
+- **Updating** an app runs the new setup the same way without `/TASKS`, so the options picked at the first install stay. An open app is closed by its setup and opened again afterwards. Settings has "Install app updates quietly" (on) and "Update the apps automatically" (off: nothing is installed without a click unless you turn it on).
+- **Uninstalling** runs the app's own uninstaller quietly (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`) or, if you untick that, with its windows.
 - **An app can require a newer ForgeDock**: a catalogue entry with `"min_forgedock": "1.4.0"` shows *Update ForgeDock to install this* on older copies.
 
 Good to know:
 
 - The Other free apps section was tested with a stand-in for the network and a fake installer runner, and its version checks and signature checks against the real sources; no third-party installer was run while building it.
 - Downloading, version checks and installed-app detection have been tested by running them; the Install, Update and Uninstall buttons have not yet been clicked through by hand.
-- "Update all" opens each installer as its download finishes, so several can be open at once.
+- "Update all" installs each update quietly as its download finishes (or opens each installer, with quiet updates turned off).
+- Quiet installs were tested with golden command lines built from the real apps' setup scripts, a fake installer runner for Inno's failure exit codes, and one real run of a throwaway two-task Inno setup (installed per user into a temporary folder with `/TASKS=extras,!extras\sub`, updated without `/TASKS` and uninstalled quietly, leaving nothing behind). None of the Forge apps' real setups were run while building it.
 - ForgeDock's self-update was tested with a stand-in for GitHub and a fake installer runner, and by swapping real copies of the EXE in temporary portable folders (including a broken new EXE, one that never starts properly, a wrong checksum, a wrong signer, an interrupted download and an older version offered). One portable copy was updated end to end from the real 1.3.0 release. The silent setup path has not been run on a real installation yet.
 
 ## 📝 Changelog

@@ -111,6 +111,22 @@ pub(super) struct Job {
     pub progress: Arc<AtomicU64>,
     pub total: u64,
     pub cancel: Arc<AtomicBool>,
+    /// Downloaded; the setup now runs without windows.
+    pub installing: bool,
+}
+
+/// The install options panel of a Forge app.
+pub(super) struct InstallDialog {
+    pub id: String,
+    pub quiet: bool,
+    pub selected: Vec<String>,
+}
+
+/// What the user chose in the install panel, used once the download is in.
+#[derive(Clone)]
+pub(super) struct InstallPlan {
+    pub quiet: bool,
+    pub tasks: Vec<String>,
 }
 
 pub(super) enum Img {
@@ -202,6 +218,16 @@ pub(super) enum Msg {
     SelfSetupReady(Result<PathBuf, String>),
     SelfStaged(Result<(), String>),
     SelfSwapDone(Result<(), String>),
+    /// A quiet setup finished; `relaunch` is the app to start again.
+    Installed {
+        id: String,
+        kind: JobKind,
+        result: Result<(), String>,
+        relaunch: Option<PathBuf>,
+        log: PathBuf,
+    },
+    Uninstalled(String, Result<(), String>),
+    CInstalled(String, Result<(), String>),
 }
 
 struct Toast {
@@ -210,7 +236,7 @@ struct Toast {
     born: Instant,
 }
 
-struct Shot {
+pub(super) struct Shot {
     path: PathBuf,
     frames: u32,
     requested: bool,
@@ -246,7 +272,7 @@ pub struct App {
     pub(super) tx: Sender<Msg>,
     rx: Receiver<Msg>,
     pub(super) logo: Option<TextureHandle>,
-    shot: Option<Shot>,
+    pub(super) shot: Option<Shot>,
     pub(super) community: Arc<community::Catalog>,
     pub(super) c_source: Source,
     pub(super) c_latest: HashMap<String, Latest>,
@@ -278,6 +304,14 @@ pub struct App {
     pub(super) self_failed: Option<String>,
     /// Report "started" (for a swap in progress) after the first frame.
     pub(super) self_mark: Option<String>,
+    /// Quiet installs, updates and removals.
+    pub(super) install_dialog: Option<InstallDialog>,
+    pub(super) install_plans: HashMap<String, InstallPlan>,
+    pub(super) confirm_quiet: bool,
+    pub(super) uninstalling: HashSet<String>,
+    pub(super) c_installing: HashSet<String>,
+    /// A failure worth reading in full: title, text, log file.
+    pub(super) failure: Option<(String, String, Option<PathBuf>)>,
 }
 
 /// Starts the window.
@@ -425,6 +459,12 @@ impl App {
             self_updated: None,
             self_failed: None,
             self_mark: None,
+            install_dialog: None,
+            install_plans: HashMap::new(),
+            confirm_quiet: true,
+            uninstalling: HashSet::new(),
+            c_installing: HashSet::new(),
+            failure: None,
         };
         app.allow_community_icons();
         if app.demo {
@@ -490,7 +530,7 @@ impl App {
     // State
     // ----------------------------------------------------------------------------------
 
-    fn recompute_installed(&mut self) {
+    pub(super) fn recompute_installed(&mut self) {
         self.installed = self
             .catalog
             .apps
@@ -855,7 +895,10 @@ impl App {
                         }
                     }
                 }
-                Msg::ReleasesDone => self.checking = false,
+                Msg::ReleasesDone => {
+                    self.checking = false;
+                    self.auto_update_apps(ctx);
+                }
                 Msg::Registry(entries) => {
                     self.scanning = false;
                     if entries != self.registry {
@@ -899,6 +942,15 @@ impl App {
                 Msg::SelfSetupReady(result) => self.self_setup_ready(ctx, result),
                 Msg::SelfStaged(result) => self.self_staged(result),
                 Msg::SelfSwapDone(result) => self.self_swap_done(ctx, result),
+                Msg::Installed {
+                    id,
+                    kind,
+                    result,
+                    relaunch,
+                    log,
+                } => self.quiet_done(&id, kind, result, relaunch, log),
+                Msg::Uninstalled(id, result) => self.uninstall_done(&id, result),
+                Msg::CInstalled(id, result) => self.c_install_done(&id, result),
             }
         }
     }
@@ -907,7 +959,7 @@ impl App {
     // Actions
     // ----------------------------------------------------------------------------------
 
-    fn start_job(&mut self, ctx: &egui::Context, id: &str, kind: JobKind) {
+    pub(super) fn start_job(&mut self, ctx: &egui::Context, id: &str, kind: JobKind) {
         if self.jobs.contains_key(id) {
             return;
         }
@@ -956,6 +1008,7 @@ impl App {
             progress: Arc::new(AtomicU64::new(0)),
             total: asset.size,
             cancel: Arc::new(AtomicBool::new(false)),
+            installing: false,
         };
         let (progress, cancel) = (job.progress.clone(), job.cancel.clone());
         self.jobs.insert(id.to_string(), job);
@@ -987,7 +1040,9 @@ impl App {
                     .unwrap_or_default();
                 self.toast(format!("Saved {file} to {folder}"), false);
             }
+            Ok(path) if self.quiet_wanted(id, kind) => self.run_quiet(id, kind, path),
             Ok(path) => {
+                self.install_plans.remove(id);
                 let started = actions::installer_launch(&path).and_then(|l| actions::run(&l));
                 match started {
                     Ok(()) => self.toast(
@@ -1007,7 +1062,7 @@ impl App {
     fn act(&mut self, ctx: &egui::Context, action: Action) {
         match action {
             Action::OpenPage(id) => self.page = Some(id),
-            Action::Install(id) => self.start_job(ctx, &id, JobKind::Install),
+            Action::Install(id) => self.open_install_dialog(&id),
             Action::Update(id) => self.start_job(ctx, &id, JobKind::Update),
             Action::Portable(id) => self.start_job(ctx, &id, JobKind::Portable),
             Action::UpdateAll => {
@@ -1103,9 +1158,13 @@ impl App {
         }
     }
 
-    fn uninstall(&mut self, id: &str) {
+    fn uninstall(&mut self, ctx: &egui::Context, id: &str) {
         if self.demo {
             self.toast("Demo mode: nothing is uninstalled.", false);
+            return;
+        }
+        if self.confirm_quiet {
+            self.uninstall_quietly(ctx, id);
             return;
         }
         let result = self
@@ -1232,6 +1291,7 @@ impl App {
             progress: Arc::new(AtomicU64::new(0)),
             total: file.size.unwrap_or(0),
             cancel: Arc::new(AtomicBool::new(false)),
+            installing: false,
         };
         let (progress, cancel) = (job.progress.clone(), job.cancel.clone());
         self.c_jobs.insert(id.to_string(), job);
@@ -1308,6 +1368,10 @@ impl App {
     /// Runs a checked installer after the user said yes.
     pub(super) fn c_run_installer(&mut self, id: &str, path: &std::path::Path, quick: bool) {
         let Some(e) = self.c_entry(id) else { return };
+        if quick {
+            self.c_install_quietly(&e, path);
+            return;
+        }
         let result = community::installer_launch(&e, path, quick)
             .and_then(|l| community::Runner::run(&community::ShellRunner, &l));
         match result {
@@ -1730,10 +1794,17 @@ impl App {
                 ui.add_space(2.0);
                 ui.add(
                     egui::Label::new(
-                        RichText::new(format!(
-                            "ForgeDock starts {}'s own uninstaller. You confirm and finish it in its window.",
-                            app.name
-                        ))
+                        RichText::new(if self.confirm_quiet {
+                            format!(
+                                "ForgeDock runs {}'s own uninstaller without windows and tells you when it is done. Your files made with the app stay.",
+                                app.name
+                            )
+                        } else {
+                            format!(
+                                "ForgeDock starts {}'s own uninstaller. You confirm and finish it in its window.",
+                                app.name
+                            )
+                        })
                         .color(p.muted),
                     )
                     .wrap(),
@@ -1741,6 +1812,11 @@ impl App {
                 if !location.is_empty() {
                     ui.add(egui::Label::new(RichText::new(location).color(p.faint)).wrap());
                 }
+                ui.add_space(4.0);
+                ui.checkbox(
+                    &mut self.confirm_quiet,
+                    "Uninstall quietly (no uninstaller windows)",
+                );
                 ui.add_space(10.0);
                 // A fixed-height row: a bare right-to-left layout would stretch the modal.
                 ui.allocate_ui_with_layout(
@@ -1762,7 +1838,7 @@ impl App {
         match decision {
             Some(true) => {
                 self.confirm_uninstall = None;
-                self.uninstall(&id);
+                self.uninstall(ctx, &id);
             }
             Some(false) => self.confirm_uninstall = None,
             None => {}
@@ -1938,6 +2014,8 @@ impl eframe::App for App {
         self.confirm_dialog(ctx);
         self.community_dialog(ctx);
         self.self_notes_dialog(ctx);
+        self.install_dialog_ui(ctx);
+        self.failure_dialog(ctx);
         self.toasts_ui(ctx);
 
         for action in std::mem::take(&mut self.pending) {

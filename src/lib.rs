@@ -9,6 +9,7 @@ pub mod demo;
 pub mod github;
 pub mod installed;
 pub mod net;
+pub mod quiet;
 pub mod selfupdate;
 pub mod settings;
 pub mod signature;

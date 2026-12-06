@@ -27,6 +27,10 @@ pub struct Settings {
     pub self_beta: bool,
     /// A ForgeDock version the user chose to skip; newer ones are offered again.
     pub self_skip: Option<String>,
+    /// Update the apps without setup windows (keeping their install options).
+    pub quiet_updates: bool,
+    /// Update the apps as soon as an update is found, without a click.
+    pub auto_update_apps: bool,
 }
 
 impl Default for Settings {
@@ -39,6 +43,8 @@ impl Default for Settings {
             self_install: false,
             self_beta: false,
             self_skip: None,
+            quiet_updates: true,
+            auto_update_apps: false,
         }
     }
 }
@@ -161,6 +167,8 @@ mod tests {
         assert!(!partial.self_install);
         assert!(!partial.self_beta);
         assert_eq!(partial.self_skip, None);
+        assert!(partial.quiet_updates);
+        assert!(!partial.auto_update_apps);
     }
 
     #[test]

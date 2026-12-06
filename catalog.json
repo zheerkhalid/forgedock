@@ -63,6 +63,28 @@
       "detect": {
         "inno_app_id": "{6E7B2F3A-9C41-4B8E-A5D2-5F0C3E9A1B77}",
         "display_name": "SnapForge"
+      },
+      "install_options": [
+        {
+          "task": "startup",
+          "label": "Start SnapForge with Windows",
+          "default": true,
+          "group": "Options"
+        },
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true,
+        "overrides_allowed": "dialog"
       }
     },
     {
@@ -120,6 +142,22 @@
       "detect": {
         "inno_app_id": "{C8A4E1D7-2B36-4F9A-8E05-1A6B9D3C7F52}",
         "display_name": "ReelForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": true,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true,
+        "overrides_allowed": "dialog"
       }
     },
     {
@@ -183,6 +221,21 @@
       "detect": {
         "inno_app_id": "{B3D1F6A2-4E57-4C0B-9A31-7D2E8C5F1A64}",
         "display_name": "UnForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": true,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "admin",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -250,6 +303,28 @@
       "detect": {
         "inno_app_id": "{6F3A9C12-58D4-4B7E-A1C6-2E9D7B4F8035}",
         "display_name": "KeepForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        },
+        {
+          "task": "associate",
+          "label": "Open .kfv vault files with KeepForge",
+          "default": true,
+          "group": "File types"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true,
+        "app_mutex": true
       }
     },
     {
@@ -310,6 +385,27 @@
       "detect": {
         "inno_app_id": "{6F2C9D4E-1B7A-4E3F-9C55-2A8D0E7B41C9}",
         "display_name": "ShredForge"
+      },
+      "install_options": [
+        {
+          "task": "contextmenu",
+          "label": "Add \"Shred with ShredForge\" to the Explorer right-click menu",
+          "default": true,
+          "group": "Explorer"
+        },
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -370,6 +466,21 @@
       "detect": {
         "inno_app_id": "{7C2E9A41-5B0D-4F36-8E12-A9D3C64B7F05}",
         "display_name": "BootForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": true,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "admin",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -435,6 +546,27 @@
       "detect": {
         "inno_app_id": "{C8E41B7A-2D95-4F3C-B6A0-91D7E5F2A3C4}",
         "display_name": "WireForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        },
+        {
+          "task": "startup",
+          "label": "Start WireForge when I sign in (hidden in the notification area)",
+          "default": false,
+          "group": "Startup"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -501,6 +633,27 @@
       "detect": {
         "inno_app_id": "{8C2E5D71-3B94-4F06-9E1A-5A7C0D2B6F43}",
         "display_name": "TwinForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        },
+        {
+          "task": "foldermenu",
+          "label": "Add \"Find duplicates with TwinForge\" to the right-click menu of folders",
+          "default": false,
+          "group": "Explorer"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -563,6 +716,21 @@
       "detect": {
         "inno_app_id": "{7C4E2A91-5B38-4D6F-A2C7-91E0D3B6F548}",
         "display_name": "RescueForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": true,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "admin",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -624,6 +792,27 @@
       "detect": {
         "inno_app_id": "{6E2C9A41-5D38-4F7B-A0C6-93B1E4D27F58}",
         "display_name": "SpaceForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": true,
+          "group": "Additional shortcuts"
+        },
+        {
+          "task": "foldermenu",
+          "label": "Add \"Analyze with SpaceForge\" to the right-click menu of folders and drives",
+          "default": false,
+          "group": "Explorer"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -685,6 +874,21 @@
       "detect": {
         "inno_app_id": "{7C4E2A91-5B3D-4F68-A1C7-9E0D3B6F2A85}",
         "display_name": "FindForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": true,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "admin",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -745,6 +949,21 @@
       "detect": {
         "inno_app_id": "{6F0C2B8E-91D4-4A7B-B3E5-2C9A7D4F8E13}",
         "display_name": "PulseForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": true,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -812,6 +1031,27 @@
       "detect": {
         "inno_app_id": "{6E0C3B7D-52A4-4F19-8C6E-9B1D7A2F4E53}",
         "display_name": "VeilForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        },
+        {
+          "task": "contextmenu",
+          "label": "Add \"Lock with VeilForge\" and \"Unlock with VeilForge\" to the Explorer right-click menu",
+          "default": true,
+          "group": "Explorer"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -871,6 +1111,21 @@
       "detect": {
         "inno_app_id": "{4D9E7A15-63C2-4B8F-9E0A-7C1F5D2B8A36}",
         "display_name": "SocketForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -930,6 +1185,27 @@
       "detect": {
         "inno_app_id": "{7C4E2B19-5A6D-4F83-B1E7-3D9A60C2F5A8}",
         "display_name": "HourForge"
+      },
+      "install_options": [
+        {
+          "task": "startup",
+          "label": "Start HourForge when I sign in to Windows (it tracks from the notification area)",
+          "default": true,
+          "group": "Tracking"
+        },
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": false,
+        "restart_applications": true,
+        "use_previous_tasks": true
       }
     },
     {
@@ -988,6 +1264,21 @@
       "detect": {
         "inno_app_id": "{B3D6F1A2-7C4E-4E9B-9A15-2F8C61D0E7A4}",
         "display_name": "PrivacyForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": true,
+        "use_previous_tasks": true
       }
     },
     {
@@ -1048,6 +1339,27 @@
       "detect": {
         "inno_app_id": "{4B8E2F61-93A7-4D0C-8E5B-27C1D9A46F30}",
         "display_name": "MetaForge"
+      },
+      "install_options": [
+        {
+          "task": "contextmenu",
+          "label": "Add \"Show metadata\" and \"Clean metadata with MetaForge\" to the Explorer right-click menu",
+          "default": true,
+          "group": "Explorer"
+        },
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -1106,6 +1418,27 @@
       "detect": {
         "inno_app_id": "{F250CAB3-BA9C-434B-8FCE-151D5CD5622A}",
         "display_name": "DisplayForge"
+      },
+      "install_options": [
+        {
+          "task": "startup",
+          "label": "Start DisplayForge when I sign in to Windows (it runs in the notification area)",
+          "default": true,
+          "group": "Start-up"
+        },
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": false,
+        "restart_applications": true,
+        "use_previous_tasks": true
       }
     },
     {
@@ -1164,6 +1497,27 @@
       "detect": {
         "inno_app_id": "{B3E61F2A-7C94-4D18-9A5E-2F0C8D41E7B6}",
         "display_name": "PowerForge"
+      },
+      "install_options": [
+        {
+          "task": "startup",
+          "label": "Start PowerForge when I sign in to Windows (reminders, auto switch and keep-awake from the notification area)",
+          "default": false,
+          "group": "Background"
+        },
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": false,
+        "restart_applications": true,
+        "use_previous_tasks": true
       }
     },
     {
@@ -1229,6 +1583,21 @@
       "detect": {
         "inno_app_id": "{B3E6A2D4-91C7-4F58-8E1A-6D2F0C47A9E3}",
         "display_name": "EventForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": false,
+        "restart_applications": true,
+        "use_previous_tasks": true
       }
     },
     {
@@ -1287,6 +1656,21 @@
       "detect": {
         "inno_app_id": "{05FB2F7F-2710-420F-9DA0-704957867E2D}",
         "display_name": "DiskForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": true,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -1350,6 +1734,21 @@
       "detect": {
         "inno_app_id": "{F18F0320-CE43-4ADD-A7B9-81C3982BFDE4}",
         "display_name": "MailForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": true,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -1410,6 +1809,21 @@
       "detect": {
         "inno_app_id": "{260C8BC7-F37F-4AA1-8FF0-CE10A5964680}",
         "display_name": "ServeForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -1470,6 +1884,27 @@
       "detect": {
         "inno_app_id": "{FC6DAB34-C3D3-429A-9885-4B4BEC4445A4}",
         "display_name": "MacroForge"
+      },
+      "install_options": [
+        {
+          "task": "startup",
+          "label": "Start MacroForge when I sign in to Windows (it runs in the notification area)",
+          "default": true,
+          "group": "Start-up"
+        },
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": false,
+        "restart_applications": true,
+        "use_previous_tasks": true
       }
     },
     {
@@ -1536,6 +1971,33 @@
       "detect": {
         "inno_app_id": "{9C41E7B2-5A3D-4F18-B6E0-2D7A8C93F154}",
         "display_name": "PDFKitForge"
+      },
+      "install_options": [
+        {
+          "task": "contextmenu",
+          "label": "Add \"Open with PDFKitForge\" and \"Merge with PDFKitForge\" to the Explorer right-click menu",
+          "default": true,
+          "group": "Explorer"
+        },
+        {
+          "task": "pdfassoc",
+          "label": "Offer PDFKitForge for PDF files in \"Open with\" (your default PDF program is not changed; you can pick PDFKitForge there yourself)",
+          "default": false,
+          "group": "Explorer"
+        },
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -1599,6 +2061,39 @@
       "detect": {
         "inno_app_id": "{9D3A6C42-5E1B-4F87-A2C9-7B04E8D15F63}",
         "display_name": "ArchiveForge"
+      },
+      "install_options": [
+        {
+          "task": "contextmenu",
+          "label": "Add an \"ArchiveForge\" submenu to the Explorer right-click menu (Extract here, Extract to a folder, Add to .zip / .7z, Test)",
+          "default": false,
+          "group": "Explorer (only for your Windows account)"
+        },
+        {
+          "task": "contextmenu\\email",
+          "label": "Include \"Compress to .zip and email\"",
+          "default": false,
+          "parent": "contextmenu"
+        },
+        {
+          "task": "openwith",
+          "label": "Offer ArchiveForge in \"Open with\" for archive files (your current default program stays the default)",
+          "default": false,
+          "group": "Explorer (only for your Windows account)"
+        },
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
       }
     },
     {
@@ -1652,6 +2147,28 @@
       "detect": {
         "inno_app_id": "{DAAF32A6-7BA0-447C-83DB-406743C4F38F}",
         "display_name": "PlayForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": true,
+          "group": "Additional shortcuts"
+        },
+        {
+          "task": "assoc",
+          "label": "Register PlayForge for video and audio files (for your account; choose it later in Windows' Default apps)",
+          "default": false,
+          "group": "File types"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true,
+        "overrides_allowed": "dialog"
       }
     }
   ]

@@ -136,7 +136,11 @@ impl App {
         let state = self.state(app);
         let (label, color) = self.badge_for(ui, state);
         let base = pos2(rect.left() + 16.0, rect.bottom() - 21.0);
-        if let Some(job) = self.jobs.get(&app.id) {
+        if self.uninstalling.contains(&app.id) {
+            widgets::paint_badge(ui, base, "Removing…", p.accent);
+        } else if self.jobs.get(&app.id).is_some_and(|j| j.installing) {
+            widgets::paint_badge(ui, base, "Installing…", p.accent);
+        } else if let Some(job) = self.jobs.get(&app.id) {
             let done = job.progress.load(std::sync::atomic::Ordering::Relaxed);
             let pct = (done as f32 / job.total.max(1) as f32 * 100.0).min(100.0);
             widgets::paint_badge(ui, base, &format!("Downloading {pct:.0}%"), p.accent);
@@ -171,6 +175,18 @@ impl App {
     fn action_buttons(&mut self, ui: &mut Ui, app: &CatApp, full: bool) {
         let p = pal(ui);
         let id = &app.id;
+        if self.uninstalling.contains(id) || self.jobs.get(id).is_some_and(|j| j.installing) {
+            let text = if self.uninstalling.contains(id) {
+                "Removing quietly…"
+            } else if self.jobs.get(id).is_some_and(|j| j.kind == JobKind::Update) {
+                "Updating quietly…"
+            } else {
+                "Installing quietly…"
+            };
+            ui.add(egui::Spinner::new().size(16.0));
+            ui.label(RichText::new(text).color(p.muted));
+            return;
+        }
         if let Some(job) = self.jobs.get(id) {
             let done = job.progress.load(std::sync::atomic::Ordering::Relaxed);
             let fraction = (done as f32 / job.total.max(1) as f32).min(1.0);
@@ -610,9 +626,14 @@ impl App {
         widgets::row(ui, 36.0, |ui| {
             ui.label(
                 RichText::new(format!(
-                    "{} update{} available. Each one downloads its installer and opens it.",
+                    "{} update{} available. {}",
                     apps.len(),
-                    if apps.len() == 1 { "" } else { "s" }
+                    if apps.len() == 1 { "" } else { "s" },
+                    if self.settings.quiet_updates {
+                        "Each one installs quietly and keeps your install options."
+                    } else {
+                        "Each one downloads its installer and opens it."
+                    }
                 ))
                 .color(p.muted),
             );
@@ -691,6 +712,28 @@ impl App {
                         .changed()
                     {
                         self.settings.check_at_start = check;
+                        self.save_settings();
+                    }
+                    let mut quiet = self.settings.quiet_updates;
+                    if ui
+                        .checkbox(
+                            &mut quiet,
+                            "Install app updates quietly (no setup windows; your install options are kept)",
+                        )
+                        .changed()
+                    {
+                        self.settings.quiet_updates = quiet;
+                        self.save_settings();
+                    }
+                    let mut auto = self.settings.auto_update_apps;
+                    if ui
+                        .checkbox(
+                            &mut auto,
+                            "Update the apps automatically (quietly) when an update is found",
+                        )
+                        .changed()
+                    {
+                        self.settings.auto_update_apps = auto;
                         self.save_settings();
                     }
                     ui.add(

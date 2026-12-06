@@ -72,6 +72,59 @@ pub struct App {
     /// The oldest ForgeDock that can install this app (`1.3.0`); empty for any.
     #[serde(default)]
     pub min_forgedock: String,
+    /// The setup's optional tasks (Inno `[Tasks]`), from its .iss
+    /// (`scripts/install_options.py`).
+    #[serde(default)]
+    pub install_options: Vec<InstallOption>,
+    /// How the setup runs without windows; `None` when not known.
+    #[serde(default)]
+    pub silent: Option<Silent>,
+}
+
+/// One optional task of an app's setup.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct InstallOption {
+    /// The Inno task name (`desktopicon`, `contextmenu\email`).
+    pub task: String,
+    pub label: String,
+    /// Ticked by default in the setup.
+    pub default: bool,
+    pub group: String,
+    /// The parent task of a subtask.
+    pub parent: String,
+    /// Inno flags that matter: `exclusive`, `checkedonce`, ...
+    pub flags: Vec<String>,
+}
+
+/// The facts about an app's setup that a quiet install needs.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Silent {
+    /// The switches for a run without windows.
+    pub args: String,
+    /// `lowest` (per user, no permission prompt) or `admin`.
+    pub privileges: String,
+    /// The setup closes a running copy of the app (Restart Manager).
+    pub close_applications: bool,
+    pub restart_applications: bool,
+    /// An update keeps the tasks chosen at the first install.
+    pub use_previous_tasks: bool,
+    /// The setup refuses to run while the app is open.
+    pub app_mutex: bool,
+}
+
+impl Default for Silent {
+    fn default() -> Self {
+        Silent {
+            args: String::new(),
+            privileges: "admin".into(),
+            close_applications: true,
+            restart_applications: true,
+            use_previous_tasks: true,
+            app_mutex: false,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -109,6 +162,21 @@ impl Catalog {
             }
             if !seen.insert(app.id.as_str()) {
                 return Err(format!("duplicate app id {}", app.id));
+            }
+            for o in &app.install_options {
+                let ok_name = !o.task.is_empty()
+                    && o.task.len() <= 64
+                    && o.task
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '\\');
+                if !ok_name {
+                    return Err(format!("{}: bad task name {:?}", app.id, o.task));
+                }
+            }
+            if let Some(silent) = &app.silent {
+                if !crate::quiet::switches_ok(&silent.args) {
+                    return Err(format!("{}: unexpected silent switches", app.id));
+                }
             }
             if app.status == Status::Available && app.repo_name().is_none() {
                 return Err(format!("{}: repo must be {OWNER}/<name>", app.id));

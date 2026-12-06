@@ -1332,6 +1332,21 @@ impl SetupRunner for ShellSetupRunner {
     }
 }
 
+/// Starts a program with a ready-made parameter string through the shell and
+/// waits for it (up to an hour); its exit code.
+pub fn run_and_wait_raw(file: &Path, params: &str) -> Result<u32, String> {
+    if !file.is_absolute() || !file.is_file() {
+        return Err(format!("{} was not found.", file.display()));
+    }
+    let proc = win::shell_start(&file.display().to_string(), params)
+        .map_err(|e| format!("it could not be started ({e})"))?;
+    if !proc.wait(60 * 60 * 1000) {
+        return Err("it did not finish within an hour".into());
+    }
+    proc.exit_code()
+        .ok_or_else(|| "its result is unknown".to_string())
+}
+
 /// Waits for a process to end (up to `limit`).
 pub fn wait_for_pid(pid: u32, limit: Duration) -> bool {
     win::wait_pid(pid, limit.as_millis().min(u32::MAX as u128) as u32)

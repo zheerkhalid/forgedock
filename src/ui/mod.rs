@@ -2,6 +2,7 @@
 
 mod app;
 mod community;
+mod quiet;
 mod selfupdate;
 pub mod theme;
 mod views;
