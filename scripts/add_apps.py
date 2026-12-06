@@ -240,6 +240,31 @@ NEW = [
         ],
         "needs_admin": "No",
     },
+    {
+        "id": "playforge",
+        "name": "PlayForge",
+        "accent": ["#1F6FE0", "#F5A524"],
+        "tagline": "The classic media player, rebuilt. Plays everything, gets out of your way.",
+        "category": "Media",
+        "description": [
+            "A fast, native media player for Windows on the libmpv engine.",
+            "PlayForge keeps the familiar classic layout: menu bar, seek bar, controls, status bar and docked playlist, chapter, information and statistics panels, with Minimal, Compact and Normal views. Every one of its 178 commands can be put on a key, a mouse button or a media key.",
+            "Subtitles are drawn by libass, so Kurdish, Arabic and other right-to-left scripts are shaped correctly.",
+        ],
+        "features": [
+            "Plays every format FFmpeg reads, with hardware decoding and HDR tone mapping",
+            "Classic layout with docked panels; Minimal, Compact and Normal views; full screen on any monitor",
+            "178 commands on remappable keys, mouse buttons and media keys, with conflict detection",
+            "Options tree with 18 pages; settings in one JSON file, portable mode, export and import",
+            "Zoom, pan, crop, rotate, flip, colour controls and GLSL shaders (5 included)",
+            "Frame step both ways, A-B repeat, speed with pitch correction, screenshots",
+            "Subtitles and secondary subtitles with correct Kurdish and Arabic right-to-left text",
+            "Audio tracks, delay, boost to 1000%, normalising, output device and downmix",
+            "Resume per file, history, favorites, M3U / PLS playlists, DVD and Blu-ray folders, URLs",
+            "Media keys, Windows media controls, taskbar buttons, opt-in web remote and file types",
+        ],
+        "needs_admin": "No",
+    },
 ]
 
 WIRE_EXTRA = [
