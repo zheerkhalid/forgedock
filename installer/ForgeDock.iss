@@ -1,7 +1,17 @@
 ; ForgeDock installer (Inno Setup 6). Per-user: no administrator rights needed.
+;
+; ForgeDock updates an installed copy by running this setup with
+;   /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS [/ALLUSERS] /LOG=...
+; from a helper (a copy of ForgeDock outside {app}) that waits for ForgeDock
+; to close first and starts it again when the setup has finished. So the
+; [Run] entry below stays "skipifsilent": the helper does the relaunch.
+; A ForgeDock that is still running (a second window, say) is closed by
+; CloseApplications (Restart Manager), which /CLOSEAPPLICATIONS allows in
+; silent mode. There is deliberately no AppMutex: in silent mode it would
+; make the update fail instead of closing the other window.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.3.0"
 #endif
 
 [Setup]
@@ -17,6 +27,9 @@ DefaultDirName={autopf}\ForgeDock
 DefaultGroupName=ForgeDock
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+; /ALLUSERS on the command line updates a copy installed for all users
+; (Windows asks for permission); a per-user copy stays per-user.
+PrivilegesRequiredOverridesAllowed=commandline
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist

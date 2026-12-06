@@ -5,11 +5,12 @@ use super::widgets;
 use crate::actions;
 use crate::catalog::{App as CatApp, Catalog};
 use crate::community::{self, Found, Latest};
-use crate::signature::Signature;
 use crate::github::{self, ApiError, AssetKind, Cached, Release};
 use crate::installed::{self, Installed, RegEntry};
 use crate::net;
+use crate::selfupdate::{self, Layout as SelfLayout, Offer};
 use crate::settings::{Dirs, Settings};
+use crate::signature::Signature;
 use crate::{demo, version};
 use eframe::egui::{
     self, vec2, Align, Align2, CornerRadius, Frame, Layout, Margin, Rect, RichText, Sense, Stroke,
@@ -32,6 +33,10 @@ pub struct Options {
     pub light: bool,
     /// With `demo`: still load screenshots from GitHub.
     pub live_images: bool,
+    /// Started by an update of ForgeDock itself, from this version.
+    pub updated_from: Option<String>,
+    /// Started again after an update of ForgeDock that did not complete.
+    pub update_failed: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -146,9 +151,35 @@ pub(super) enum Action {
     CAskUninstall(String),
     CUrl(String),
     CCancel(String),
+    /// ForgeDock's own updates.
+    SelfCheck,
+    SelfUpdate,
+    SelfLater,
+    SelfSkip,
+    SelfNotes,
+    SelfCancel,
+    SelfDismiss,
 }
 
-enum Msg {
+/// What an update of ForgeDock itself is doing.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum SelfStage {
+    Downloading,
+    /// The setup runs after ForgeDock has closed.
+    Installing,
+    /// The new EXE was swapped in and is starting.
+    Starting,
+}
+
+pub(super) struct SelfJob {
+    pub stage: SelfStage,
+    pub version: String,
+    pub progress: Arc<AtomicU64>,
+    pub total: u64,
+    pub cancel: Arc<AtomicBool>,
+}
+
+pub(super) enum Msg {
     Catalog(Box<Catalog>, Source),
     Release {
         id: String,
@@ -167,6 +198,10 @@ enum Msg {
     },
     CDone,
     CJobDone(String, Result<CReady, String>),
+    SelfChecked(Result<selfupdate::Outcome, ApiError>, bool),
+    SelfSetupReady(Result<PathBuf, String>),
+    SelfStaged(Result<(), String>),
+    SelfSwapDone(Result<(), String>),
 }
 
 struct Toast {
@@ -191,7 +226,7 @@ pub struct App {
     pub(super) releases: HashMap<String, Release>,
     pub(super) api_error: Option<ApiError>,
     pub(super) checking: bool,
-    registry: Vec<RegEntry>,
+    pub(super) registry: Vec<RegEntry>,
     pub(super) installed: HashMap<String, Installed>,
     last_scan: Instant,
     scanning: bool,
@@ -208,7 +243,7 @@ pub struct App {
     pub(super) pending: Vec<Action>,
     pub(super) cache_size: Option<u64>,
     toasts: Vec<Toast>,
-    tx: Sender<Msg>,
+    pub(super) tx: Sender<Msg>,
     rx: Receiver<Msg>,
     pub(super) logo: Option<TextureHandle>,
     shot: Option<Shot>,
@@ -224,6 +259,25 @@ pub struct App {
     pub(super) winget: Option<PathBuf>,
     /// Icons of the other free apps: exact addresses from their entries.
     extra_images: HashSet<String>,
+    /// ForgeDock's own updates.
+    pub(super) self_layout: Option<SelfLayout>,
+    pub(super) self_offer: Option<Offer>,
+    pub(super) self_latest: Option<String>,
+    pub(super) self_checking: bool,
+    pub(super) self_checked_at: Option<u64>,
+    pub(super) self_error: Option<String>,
+    /// "Later": no banner until ForgeDock starts again.
+    pub(super) self_later: bool,
+    pub(super) self_job: Option<SelfJob>,
+    pub(super) self_next_check: Instant,
+    pub(super) self_blocked_until: u64,
+    pub(super) self_notes: bool,
+    /// Just updated, from this version.
+    pub(super) self_updated: Option<String>,
+    /// An update that did not complete, and why.
+    pub(super) self_failed: Option<String>,
+    /// Report "started" (for a swap in progress) after the first frame.
+    pub(super) self_mark: Option<String>,
 }
 
 /// Starts the window.
@@ -357,6 +411,20 @@ impl App {
             c_dialog: None,
             winget: None,
             extra_images: HashSet::new(),
+            self_layout: None,
+            self_offer: None,
+            self_latest: None,
+            self_checking: false,
+            self_checked_at: None,
+            self_error: None,
+            self_later: false,
+            self_job: None,
+            self_next_check: Instant::now() + selfupdate::FIRST_CHECK_AFTER,
+            self_blocked_until: 0,
+            self_notes: false,
+            self_updated: None,
+            self_failed: None,
+            self_mark: None,
         };
         app.allow_community_icons();
         if app.demo {
@@ -376,6 +444,15 @@ impl App {
             app.registry = installed::scan();
             app.winget = community::winget_path();
             app.recompute_installed();
+            if options.screenshot.is_none() {
+                app.self_startup(&options);
+            } else {
+                // A screenshot shows the result of a check, made at once.
+                app.self_next_check = Instant::now();
+                app.self_layout = std::env::current_exe()
+                    .ok()
+                    .map(|exe| selfupdate::detect_layout(&exe, &app.registry));
+            }
             let online = app.settings.check_at_start;
             app.refresh(ctx, github::CACHE_SECONDS, online);
         }
@@ -723,8 +800,7 @@ impl App {
         std::thread::spawn(move || {
             let cached = file.as_ref().and_then(|f| std::fs::read(f).ok());
             let bytes = cached.or_else(|| {
-                let resp =
-                    net::get_with(&net::WinHttp, &url, &[], 12 << 20, &|u| u == url).ok()?;
+                let resp = net::get_with(&net::WinHttp, &url, &[], 12 << 20, &|u| u == url).ok()?;
                 (resp.status == 200).then_some(resp.body).inspect(|body| {
                     if let Some(f) = &file {
                         if let Some(parent) = f.parent() {
@@ -819,6 +895,10 @@ impl App {
                 }
                 Msg::CDone => self.c_checking = false,
                 Msg::CJobDone(id, result) => self.c_job_done(&id, result),
+                Msg::SelfChecked(result, manual) => self.self_checked(ctx, result, manual),
+                Msg::SelfSetupReady(result) => self.self_setup_ready(ctx, result),
+                Msg::SelfStaged(result) => self.self_staged(result),
+                Msg::SelfSwapDone(result) => self.self_swap_done(ctx, result),
             }
         }
     }
@@ -834,6 +914,16 @@ impl App {
         let Some(app) = self.find_app(id) else { return };
         if self.demo {
             self.toast("Demo mode: nothing is downloaded or installed.", false);
+            return;
+        }
+        if let Some(min) = app.needs_forgedock(crate::VERSION) {
+            self.toast(
+                format!(
+                    "{} needs ForgeDock {min} or newer. Update ForgeDock first.",
+                    app.name
+                ),
+                true,
+            );
             return;
         }
         let asset_kind = if kind == JobKind::Portable {
@@ -981,6 +1071,25 @@ impl App {
                 if let Some(job) = self.c_jobs.get(&id) {
                     job.cancel.store(true, Ordering::Relaxed);
                 }
+            }
+            Action::SelfCheck => self.self_check(ctx, true),
+            Action::SelfUpdate => self.self_update(ctx),
+            Action::SelfLater => self.self_later = true,
+            Action::SelfSkip => {
+                if let Some(o) = &self.self_offer {
+                    self.settings.self_skip = Some(o.version());
+                    self.save_settings();
+                }
+            }
+            Action::SelfNotes => self.self_notes = true,
+            Action::SelfCancel => {
+                if let Some(job) = &self.self_job {
+                    job.cancel.store(true, Ordering::Relaxed);
+                }
+            }
+            Action::SelfDismiss => {
+                self.self_updated = None;
+                self.self_failed = None;
             }
             Action::Refresh => {
                 if self.demo {
@@ -1281,6 +1390,10 @@ impl App {
             }
             return;
         }
+        if esc && self.self_notes {
+            self.self_notes = false;
+            return;
+        }
         if esc && self.confirm_uninstall.is_none() && self.c_dialog.is_none() && self.page.is_some()
         {
             self.page = None;
@@ -1299,6 +1412,7 @@ impl App {
 
     fn handle_screenshot(&mut self, ctx: &egui::Context) {
         let busy = self.checking
+            || self.self_checking
             || self.c_checking
             || self.images.values().any(|i| matches!(i, Img::Loading));
         let Some(shot) = &mut self.shot else { return };
@@ -1387,7 +1501,12 @@ impl App {
                     (Tab::Discover, Icon::SHOP, "Discover", None),
                     (Tab::Installed, Icon::APPS, "Installed", Some(installed)),
                     (Tab::Updates, Icon::SYNC, "Updates", Some(updates)),
-                    (Tab::Community, Icon::GLOBE, "Other free apps", Some(c_updates)),
+                    (
+                        Tab::Community,
+                        Icon::GLOBE,
+                        "Other free apps",
+                        Some(c_updates),
+                    ),
                     (Tab::Settings, Icon::SETTINGS, "Settings", None),
                     (Tab::About, Icon::INFO, "About", None),
                 ];
@@ -1551,6 +1670,7 @@ impl App {
             });
         });
         ui.add_space(4.0);
+        self.self_banner(ui);
         if let Some(err) = &self.api_error {
             let (icon, color) = match err {
                 ApiError::Offline(_) => (Icon::OFFLINE, p.warn),
@@ -1775,6 +1895,9 @@ impl eframe::App for App {
         self.drain_messages(ctx);
         self.handle_keys(ctx);
         self.handle_screenshot(ctx);
+        if !self.demo {
+            self.self_tick(ctx);
+        }
 
         // Installers and uninstallers run outside ForgeDock: look again now and then.
         if !self.demo && self.shot.is_none() {
@@ -1784,7 +1907,7 @@ impl eframe::App for App {
             }
             ctx.request_repaint_after(Duration::from_secs(2));
         }
-        if !self.jobs.is_empty() || !self.c_jobs.is_empty() {
+        if !self.jobs.is_empty() || !self.c_jobs.is_empty() || self.self_job.is_some() {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
 
@@ -1814,6 +1937,7 @@ impl eframe::App for App {
         self.lightbox_dialog(ctx);
         self.confirm_dialog(ctx);
         self.community_dialog(ctx);
+        self.self_notes_dialog(ctx);
         self.toasts_ui(ctx);
 
         for action in std::mem::take(&mut self.pending) {

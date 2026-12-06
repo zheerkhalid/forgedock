@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.3.0] - 2026-12-06
+
+### Added
+- **ForgeDock updates itself.** A few seconds after it starts, and every four hours while it runs, ForgeDock asks GitHub whether a newer ForgeDock is out (with the previous answer's ETag, so an unchanged answer costs nothing against GitHub's hourly limit). Drafts are never offered; pre-releases only with the new "Include beta versions" setting. An older or equal version is never offered.
+- A banner at the top of the window when a new version is out: **ForgeDock 1.3.1 is available — What's new · Update now · Later · Skip this version**. "What's new" shows the release notes. "Later" hides the banner until ForgeDock starts again; "Skip this version" hides it until a newer version comes out. The update is also listed at the top of the Updates page.
+- How the update is installed depends on how ForgeDock was installed:
+  - **Installed with the setup**: ForgeDock downloads `ForgeDock-Setup.exe`, closes, and a small helper runs the setup silently (`/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS`) and opens ForgeDock again when it is done. A copy installed for all users says beforehand that Windows will ask for permission.
+  - **Portable folder or the bare EXE**: ForgeDock downloads the portable ZIP (or `ForgeDock.exe`), unpacks it next to itself, keeps the running EXE as `ForgeDock.exe.old`, moves the new files in and starts the new version. If the new version does not report within 30 seconds that it started, it is stopped and the previous files are put back. The `.old` files are deleted once the new version is running.
+- Every update is checked before anything is replaced: HTTPS from ForgeDock's own GitHub releases only, redirects only to GitHub's download hosts, the size, and the SHA-256 that GitHub publishes for the file (a file without one is refused). If the file is digitally signed, the signer must be the same as the running ForgeDock's; another signer is never accepted. Your settings are never touched.
+- After an update: "Updated to x.y.z", with a link to this changelog.
+- Settings: "Check for ForgeDock updates automatically" (on), "Install ForgeDock updates automatically" (off), "Include beta versions" (off), and **Check now**. About has a "Check for updates" button too.
+- Command line, for scripts: `ForgeDock.exe --check-self-update` (exit code 0 up to date, 2 newer version available, 1 could not check) and `ForgeDock.exe --self-update` (0 up to date or updated, 1 failed); `--beta` includes pre-releases.
+- Catalogue entries can name the oldest ForgeDock they need (`min_forgedock`); such an app shows **Update ForgeDock to install this** instead of Install on an older ForgeDock.
+- The portable ZIP holds a `portable.txt` that marks the folder as a portable copy.
+
+### Note
+- ForgeDock 1.2.0 and older cannot update themselves: install 1.3.0 once by hand (setup, ZIP or EXE from the release page). From then on ForgeDock updates itself.
+
 ## [1.2.0] - 2026-12-06
 
 ### Added

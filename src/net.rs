@@ -132,6 +132,8 @@ pub struct Response {
     /// `X-RateLimit-Remaining` and `X-RateLimit-Reset`, when present.
     pub rate_remaining: Option<u64>,
     pub rate_reset: Option<u64>,
+    /// `ETag`, for conditional requests (`If-None-Match`).
+    pub etag: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -353,6 +355,7 @@ pub struct Reply {
     pub length: Option<u64>,
     pub rate_remaining: Option<u64>,
     pub rate_reset: Option<u64>,
+    pub etag: Option<String>,
     pub body: Box<dyn std::io::Read + Send>,
 }
 
@@ -369,7 +372,9 @@ struct ConnBody(Conn);
 
 impl std::io::Read for ConnBody {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        self.0.read(buf).map_err(|e| std::io::Error::other(e.to_string()))
+        self.0
+            .read(buf)
+            .map_err(|e| std::io::Error::other(e.to_string()))
     }
 }
 
@@ -386,13 +391,19 @@ impl Http for WinHttp {
             length: number("Content-Length"),
             rate_remaining: number("X-RateLimit-Remaining"),
             rate_reset: number("X-RateLimit-Reset"),
+            etag: conn.header("ETag"),
             body: Box::new(ConnBody(conn)),
         })
     }
 }
 
 fn short(url: &str) -> String {
-    url.split('?').next().unwrap_or("").chars().take(80).collect()
+    url.split('?')
+        .next()
+        .unwrap_or("")
+        .chars()
+        .take(80)
+        .collect()
 }
 
 fn read_err(e: std::io::Error) -> NetError {
@@ -433,6 +444,7 @@ pub fn get_with(
         body,
         rate_remaining: reply.rate_remaining,
         rate_reset: reply.rate_reset,
+        etag: reply.etag,
     })
 }
 

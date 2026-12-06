@@ -69,6 +69,9 @@ pub struct App {
     pub assets: Assets,
     #[serde(default)]
     pub detect: Detect,
+    /// The oldest ForgeDock that can install this app (`1.3.0`); empty for any.
+    #[serde(default)]
+    pub min_forgedock: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -139,6 +142,15 @@ impl App {
 
     pub fn available(&self) -> bool {
         self.status == Status::Available
+    }
+
+    /// The ForgeDock version this app needs, when `running` is older than it.
+    pub fn needs_forgedock(&self, running: &str) -> Option<&str> {
+        let min = self.min_forgedock.trim();
+        (!min.is_empty()
+            && !crate::version::parse(min).is_empty()
+            && crate::version::compare_semver(running, min) == std::cmp::Ordering::Less)
+            .then_some(min)
     }
 
     pub fn repo_url(&self) -> Option<String> {
@@ -251,6 +263,32 @@ mod tests {
         let cat = Catalog::parse(text).unwrap();
         assert_eq!(cat.apps[0].status, Status::ComingSoon);
         assert!(cat.apps[0].features.is_empty());
+    }
+
+    #[test]
+    fn min_forgedock() {
+        let text = r#"{"schema":1,"apps":[
+            {"id":"a","name":"A","status":"coming-soon"},
+            {"id":"b","name":"B","status":"coming-soon","min_forgedock":"1.3.0"},
+            {"id":"c","name":"C","status":"coming-soon","min_forgedock":"2.0"},
+            {"id":"d","name":"D","status":"coming-soon","min_forgedock":"soon"}]}"#;
+        let cat = Catalog::parse(text).unwrap();
+        let need = |id: &str, running: &str| {
+            cat.apps
+                .iter()
+                .find(|a| a.id == id)
+                .unwrap()
+                .needs_forgedock(running)
+                .map(str::to_string)
+        };
+        assert_eq!(need("a", "1.2.0"), None);
+        assert_eq!(need("b", "1.2.0"), Some("1.3.0".into()));
+        assert_eq!(need("b", "1.3.0"), None);
+        assert_eq!(need("b", "1.4.1"), None);
+        assert_eq!(need("b", "1.3.0-beta.1"), Some("1.3.0".into()));
+        assert_eq!(need("c", "1.3.0"), Some("2.0".into()));
+        // An unreadable requirement never blocks an install.
+        assert_eq!(need("d", "1.0.0"), None);
     }
 
     #[test]

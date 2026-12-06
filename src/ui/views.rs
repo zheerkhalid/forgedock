@@ -202,6 +202,33 @@ impl App {
             return;
         }
         let state = self.state(app);
+        if let (AppState::NotInstalled | AppState::Update, Some(min)) =
+            (state, app.needs_forgedock(crate::VERSION))
+        {
+            let min = min.to_string();
+            let text = Icon::SYNC.with("Update ForgeDock to install this");
+            let hover = format!(
+                "{} needs ForgeDock {min} or newer; this is ForgeDock {}.",
+                app.name,
+                crate::VERSION
+            );
+            if widgets::primary_button(ui, &text, !self.demo)
+                .on_hover_text(hover)
+                .clicked()
+            {
+                self.pending.push(if self.self_offer.is_some() {
+                    Action::SelfUpdate
+                } else {
+                    Action::SelfCheck
+                });
+            }
+            if state == AppState::Update
+                && widgets::ghost_button(ui, &Icon::PLAY.with("Open")).clicked()
+            {
+                self.pending.push(Action::Launch(id.clone()));
+            }
+            return;
+        }
         let release = self.releases.get(id);
         let has_setup = release.is_some_and(|r| r.asset(app, AssetKind::Setup).is_some());
         let has_zip = release.is_some_and(|r| r.asset(app, AssetKind::Portable).is_some());
@@ -569,6 +596,7 @@ impl App {
 
     pub(super) fn updates_ui(&mut self, ui: &mut Ui) {
         let p = pal(ui);
+        self.self_card(ui);
         let apps = self.visible_apps(|s| s == AppState::Update);
         if apps.is_empty() {
             let text = if self.installed.is_empty() {
@@ -623,7 +651,7 @@ impl App {
     // Settings and About
     // ----------------------------------------------------------------------------------
 
-    fn save_settings(&mut self) {
+    pub(super) fn save_settings(&mut self) {
         if self.demo {
             return;
         }
@@ -676,6 +704,8 @@ impl App {
                         .wrap(),
                     );
                 });
+                ui.add_space(4.0);
+                self.self_settings(ui);
                 ui.add_space(4.0);
                 widgets::card(ui, |ui| {
                     widgets::section(ui, "DOWNLOADS");
@@ -784,10 +814,7 @@ impl App {
                     ui.spacing_mut().item_spacing.y = 3.0;
                     ui.add_space(10.0);
                     ui.label(RichText::new("ForgeDock").font(semibold(26.0)));
-                    ui.label(
-                        RichText::new(format!("Version {}", env!("CARGO_PKG_VERSION")))
-                            .color(p.muted),
-                    );
+                    ui.label(RichText::new(format!("Version {}", crate::VERSION)).color(p.muted));
                     ui.label(
                         RichText::new("The home of the Forge family of Windows apps.")
                             .color(p.muted),
@@ -822,7 +849,13 @@ impl App {
                         "https://github.com/zheerkhalid/forgedock".into(),
                     ));
                 }
+                if widgets::ghost_button(ui, "Changelog").clicked() {
+                    self.pending
+                        .push(Action::Url(crate::selfupdate::CHANGELOG_URL.into()));
+                }
             });
+            ui.add_space(4.0);
+            self.self_about(ui);
         });
         ui.add_space(4.0);
         widgets::card(ui, |ui| {

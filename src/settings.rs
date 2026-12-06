@@ -19,6 +19,14 @@ pub struct Settings {
     pub check_at_start: bool,
     /// Where portable ZIPs are saved; `None` means the Downloads folder.
     pub download_dir: Option<String>,
+    /// Look for a newer ForgeDock now and then while it runs.
+    pub self_check: bool,
+    /// Install a newer ForgeDock as soon as it is found.
+    pub self_install: bool,
+    /// Also offer ForgeDock pre-releases (beta versions).
+    pub self_beta: bool,
+    /// A ForgeDock version the user chose to skip; newer ones are offered again.
+    pub self_skip: Option<String>,
 }
 
 impl Default for Settings {
@@ -27,6 +35,10 @@ impl Default for Settings {
             theme: ThemeChoice::Dark,
             check_at_start: true,
             download_dir: None,
+            self_check: true,
+            self_install: false,
+            self_beta: false,
+            self_skip: None,
         }
     }
 }
@@ -41,6 +53,9 @@ pub struct Dirs {
 }
 
 impl Dirs {
+    /// `FORGEDOCK_DATA_DIR`, when set to an absolute folder, replaces
+    /// `%LOCALAPPDATA%\ForgeDock` (used to try a copy without touching the
+    /// settings of the one in daily use).
     pub fn real() -> Dirs {
         let local = std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
@@ -48,8 +63,12 @@ impl Dirs {
         let profile = std::env::var_os("USERPROFILE")
             .map(PathBuf::from)
             .unwrap_or_else(std::env::temp_dir);
+        let root = std::env::var_os("FORGEDOCK_DATA_DIR")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .unwrap_or_else(|| local.join("ForgeDock"));
         Dirs {
-            root: local.join("ForgeDock"),
+            root,
             downloads: profile.join("Downloads"),
         }
     }
@@ -70,6 +89,11 @@ impl Dirs {
     /// Downloaded installers.
     pub fn installers(&self) -> PathBuf {
         self.root.join("downloads")
+    }
+
+    /// ForgeDock's own updates: downloaded setup, the update helper, notes.
+    pub fn self_update(&self) -> PathBuf {
+        self.root.join("self-update")
     }
 
     /// Portable copies of the other free apps, one folder each.
@@ -131,6 +155,12 @@ mod tests {
         let partial: Settings = serde_json::from_str(r#"{"theme":"Light"}"#).unwrap();
         assert_eq!(partial.theme, ThemeChoice::Light);
         assert!(partial.check_at_start);
+        // Settings saved by 1.2.0 have no self-update fields: on by default
+        // for checking, off for installing and for betas.
+        assert!(partial.self_check);
+        assert!(!partial.self_install);
+        assert!(!partial.self_beta);
+        assert_eq!(partial.self_skip, None);
     }
 
     #[test]

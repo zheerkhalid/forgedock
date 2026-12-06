@@ -21,6 +21,12 @@ Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item target\release\ForgeDock.exe $stage
 Copy-Item LICENSE (Join-Path $stage "LICENSE.txt")
+# Marks the folder as a portable copy: ForgeDock then updates itself in place.
+Set-Content -Encoding ascii -Path (Join-Path $stage "portable.txt") -Value @(
+    "This folder holds a portable copy of ForgeDock.",
+    "ForgeDock updates it in place: the new files replace these, and your settings",
+    "(in %LOCALAPPDATA%\ForgeDock) are kept."
+)
 $zip = Join-Path $dist "ForgeDock-$version-portable-x64.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip

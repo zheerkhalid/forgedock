@@ -83,6 +83,7 @@ impl Http for MockHttp {
             length,
             rate_remaining: Some(50),
             rate_reset: None,
+            etag: None,
             body: Box::new(std::io::Cursor::new(if method == "HEAD" {
                 Vec::new()
             } else {

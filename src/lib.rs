@@ -9,10 +9,19 @@ pub mod demo;
 pub mod github;
 pub mod installed;
 pub mod net;
+pub mod selfupdate;
 pub mod settings;
 pub mod signature;
 pub mod ui;
 pub mod version;
+
+/// The version of this ForgeDock. Normally the one in `Cargo.toml`; a build
+/// made with `FORGEDOCK_VERSION_OVERRIDE` set (only for trying the
+/// self-updater) reports that version instead.
+pub const VERSION: &str = match option_env!("FORGEDOCK_VERSION_OVERRIDE") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
 
 /// Where the published catalogue lives.
 pub const CATALOG_URL: &str =

@@ -70,6 +70,7 @@ Browse the apps with descriptions, screenshots and specifications, install them 
 - **Update** when a newer version is out, and **Update all**
 - **Portable ZIP** download to a folder of your choice
 - Open an installed app, or uninstall it after a confirmation
+- **ForgeDock updates itself**, in the way it was installed (setup, portable folder or EXE)
 
 </td>
 <td valign="top">
@@ -174,19 +175,51 @@ Get it from the [**latest release**](https://github.com/zheerkhalid/forgedock/re
 | `ForgeDock-x.y.z-portable-x64.zip` | Portable: unzip and run |
 | `ForgeDock.exe` | The bare 5.9 MB EXE |
 
+All three update themselves (see [Updating ForgeDock](#-updating-forgedock)). If you have ForgeDock 1.2.0 or older, install 1.3.0 once from the release page; from then on it keeps itself up to date.
+
+## 🔄 Updating ForgeDock
+
+A few seconds after it starts, and every four hours while it runs, ForgeDock asks GitHub for its own latest release. When a newer version is out, a banner appears at the top of the window:
+
+> **ForgeDock 1.3.1 is available** — What's new · Update now · Later · Skip this version
+
+"What's new" shows the release notes, "Later" hides the banner until the next start, "Skip this version" hides it until an even newer version is out. The update is also listed at the top of the **Updates** page, and **Settings → ForgeDock updates** has **Check now**, "Check for ForgeDock updates automatically" (on), "Install ForgeDock updates automatically" (off) and "Include beta versions" (off).
+
+How the update is installed follows how ForgeDock was installed:
+
+| Your copy | What ForgeDock does |
+|---|---|
+| Installed with `ForgeDock-Setup.exe` | Downloads the new setup, closes, and a small helper runs it silently (`/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS`), then opens ForgeDock again. Per-user installs need no administrator rights; a copy installed for all users says beforehand that Windows will ask for permission. |
+| Portable folder (from the ZIP) | Downloads the new ZIP, unpacks it next to itself, keeps the running EXE as `ForgeDock.exe.old`, moves the new files in and starts the new version. If that does not report within 30 seconds that it started, it is stopped and the old files are put back. The `.old` files are deleted once the new version runs. |
+| Just `ForgeDock.exe` | The same, with the new `ForgeDock.exe`. |
+
+Before anything is replaced, the download must come over HTTPS from ForgeDock's own GitHub releases (redirects only to GitHub's download hosts), have the announced size and match the SHA-256 that GitHub publishes for it; a file without a published checksum is refused. If the file is digitally signed, the signer must be the same as the running ForgeDock's. Your settings in `%LOCALAPPDATA%\ForgeDock` are never touched. Demo mode never checks.
+
+For scripts:
+
+```powershell
+# 0 = up to date, 2 = newer version available, 1 = could not check
+(Start-Process ForgeDock.exe --check-self-update -Wait -PassThru).ExitCode
+# installs it the way this copy was installed; 0 = up to date or updated, 1 = failed
+(Start-Process ForgeDock.exe --self-update -Wait -PassThru).ExitCode
+```
+
+Add `--beta` to include pre-releases.
+
 ## ⚙️ How it works
 
 - **The catalogue** is [`catalog.json`](catalog.json) in this repository. ForgeDock fetches it when it starts, so a new app appears without a new version of ForgeDock.
 - **Versions and downloads** come from each app's latest GitHub release. GitHub allows 60 such requests an hour without an account; ForgeDock caches answers for an hour and says so if the limit is reached.
 - **Installed apps** are found from Windows' own list of installed programs.
 - **Installing** runs the app's normal installer; you complete it as usual.
+- **An app can require a newer ForgeDock**: a catalogue entry with `"min_forgedock": "1.4.0"` shows *Update ForgeDock to install this* on older copies.
 
 Good to know:
 
 - The Other free apps section was tested with a stand-in for the network and a fake installer runner, and its version checks and signature checks against the real sources; no third-party installer was run while building it.
 - Downloading, version checks and installed-app detection have been tested by running them; the Install, Update and Uninstall buttons have not yet been clicked through by hand.
 - "Update all" opens each installer as its download finishes, so several can be open at once.
-- ForgeDock does not update itself yet; get new versions from this page.
+- ForgeDock's self-update was tested with a stand-in for GitHub and a fake installer runner, and by swapping real copies of the EXE in temporary portable folders (including a broken new EXE, one that never starts properly, a wrong checksum, a wrong signer, an interrupted download and an older version offered). One portable copy was updated end to end from the real 1.3.0 release. The silent setup path has not been run on a real installation yet.
 
 ## 📝 Changelog
 

@@ -1,6 +1,6 @@
 [package]
 name = "forgedock"
-version = "1.2.0"
+version = "1.3.0"
 edition = "2021"
 description = "App manager and marketplace for the Forge family of Windows apps: browse, install, update and remove them"
 authors = ["Zheer Khalid (https://zheer.dev)"]
@@ -42,6 +42,9 @@ features = [
     "Win32_Security_Cryptography_Sip",
     "Win32_Security_WinTrust",
     "Win32_System_Com",
+    "Win32_System_Console",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ]
