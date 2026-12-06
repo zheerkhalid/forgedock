@@ -1983,7 +1983,12 @@ impl eframe::App for App {
             }
             ctx.request_repaint_after(Duration::from_secs(2));
         }
-        if !self.jobs.is_empty() || !self.c_jobs.is_empty() || self.self_job.is_some() {
+        if !self.jobs.is_empty()
+            || !self.c_jobs.is_empty()
+            || self.self_job.is_some()
+            || !self.uninstalling.is_empty()
+            || !self.c_installing.is_empty()
+        {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
 
