@@ -6,8 +6,8 @@
 //!
 //! - on a first install, `/TASKS=` with exactly the options the user ticked
 //!   (Inno's `/TASKS` replaces the setup's defaults; a subtask the user did
-//!   not want under a parent they did want is listed as `!parent\child`,
-//!   since a parent otherwise brings its subtasks along);
+//!   not want under a parent they did want is also listed as
+//!   `!parent\child`, so it stays off whatever the setup's flags say);
 //! - on an update, no `/TASKS` at all, so the setup keeps the choices made at
 //!   the first install (`UsePreviousTasks`, on by default in Inno);
 //! - always `/LOG=<file>`, whose last lines are shown when the setup fails.
@@ -157,6 +157,20 @@ pub fn run(
     }
 }
 
+/// [`run`] for a downloaded setup: it is opened so that nothing can change
+/// it, its size and SHA-256 are checked again through that handle, and it
+/// stays locked until the setup has ended. What was checked is what runs.
+pub fn run_verified(
+    runner: &dyn crate::selfupdate::SetupRunner,
+    exe: &Path,
+    asset: &crate::github::Asset,
+    args: &[String],
+    log: &Path,
+) -> Result<(), String> {
+    let _lock = crate::selfupdate::lock_checked(exe, asset.size, asset.sha256.as_deref())?;
+    run(runner, exe, args, log)
+}
+
 /// A log file for one run.
 pub fn log_path(dir: &Path, id: &str, what: &str) -> PathBuf {
     dir.join(format!("{id}-{what}-{}.log", crate::now_epoch()))
@@ -164,7 +178,8 @@ pub fn log_path(dir: &Path, id: &str, what: &str) -> PathBuf {
 
 /// Why a quiet update cannot go ahead while the app is open, if so.
 pub fn blocked_while_running(silent: &Silent, name: &str) -> Option<String> {
-    (!silent.close_applications || silent.app_mutex).then(|| {
+    let closes = silent.close_applications || silent.quits_app;
+    (!closes || silent.app_mutex).then(|| {
         format!(
             "{name} is open and its setup cannot close it. Close {name}, then press Update again."
         )

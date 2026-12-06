@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.1] - 2026-12-06
+
+### Fixed
+- **Quiet updates of HourForge, DisplayForge, MacroForge and PowerForge while they are open.** Their setups ask a running copy to exit (`--quit`) before replacing files, but ForgeDock only looked at `CloseApplications=no` and refused with "its setup cannot close it", so these tray apps (usually running) were never updated quietly, automatic app updates included. `scripts/install_options.py` now reads this from the setup's `PrepareToInstall` and the catalogue says so (`quits_app`). KeepForge (AppMutex) and EventForge (its setup stops only the background watcher) still ask you to close them first.
+- **A downloaded setup is checked again right before it runs, and cannot be changed while it runs.** Quiet installs and updates of the apps, and the helper that installs a ForgeDock update, now open the setup so that nothing can write, replace or delete it, check its size and SHA-256 through that same handle, and keep it locked until the setup has ended. Before, the file was checked and then started by name, leaving a moment in which it could be swapped.
+- **Portable updates could leave `ForgeDock.exe.old` behind and say "Updated to …" again at the next start.** The update journal was deleted and then re-created when the old ForgeDock confirmed the new one; if the new ForgeDock looked in between, it took the update as finished. The journal is now replaced in one step.
+- **ForgeDock no longer restarts to update itself in the middle of a quiet uninstall or an other-app quick install** (only downloads were waited for, so their result was lost), and no install, update or removal can be started while ForgeDock is updating itself.
+- A failed ForgeDock setup is reported in words ("the setup was cancelled while installing (exit code 5)") instead of only a number.
+- `scripts/package.ps1` and the installer script read the build from `CARGO_TARGET_DIR` when it is set; before, they packaged whatever was in `.\target`, which could be an older build.
+
 ## [1.3.0] - 2026-12-06
 
 ### Added

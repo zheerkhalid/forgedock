@@ -241,9 +241,14 @@ impl App {
             self.toast("ForgeDock could not tell where it is installed.", true);
             return;
         };
-        if !self.jobs.is_empty() || !self.c_jobs.is_empty() {
+        if !self.jobs.is_empty()
+            || !self.c_jobs.is_empty()
+            || !self.uninstalling.is_empty()
+            || !self.c_installing.is_empty()
+        {
             self.toast(
-                "ForgeDock restarts to update itself. Wait for the running downloads to finish first.",
+                "ForgeDock restarts to update itself. Wait for the running downloads, installs and \
+                 removals to finish first.",
                 true,
             );
             return;

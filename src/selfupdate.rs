@@ -430,11 +430,33 @@ pub fn download(
 
 /// Re-checks a file already on disk against size and SHA-256.
 pub fn file_matches(path: &Path, size: u64, sha256: &str) -> bool {
+    lock_verified(path, size, sha256).is_ok()
+}
+
+/// Opens `path` so that nobody can change, replace or delete it while the
+/// returned handle is open (others may still read and run it), then checks
+/// size and SHA-256 through that handle. Keep the handle until the program
+/// has finished: what was checked is then exactly what runs.
+pub fn lock_verified(path: &Path, size: u64, sha256: &str) -> Result<std::fs::File, String> {
+    if sha256.is_empty() {
+        return Err("no checksum is known for the downloaded file".into());
+    }
+    lock_checked(path, size, Some(sha256))
+}
+
+/// [`lock_verified`] when the release may not publish a SHA-256 (older
+/// releases of the apps): then only the size is checked again.
+pub fn lock_checked(path: &Path, size: u64, sha256: Option<&str>) -> Result<std::fs::File, String> {
     use sha2::{Digest, Sha256};
     use std::io::Read;
-    let Ok(mut f) = std::fs::File::open(path) else {
-        return false;
-    };
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_SHARE_READ: u32 = 1;
+    let changed = || "the downloaded file changed after it was checked".to_string();
+    let mut f = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(path)
+        .map_err(|e| format!("the downloaded file cannot be opened ({e})"))?;
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; 64 * 1024];
     let mut total = 0u64;
@@ -445,10 +467,16 @@ pub fn file_matches(path: &Path, size: u64, sha256: &str) -> bool {
                 total += n as u64;
                 hasher.update(&buf[..n]);
             }
-            Err(_) => return false,
+            Err(_) => return Err(changed()),
         }
     }
-    total == size && net::hex(&hasher.finalize()).eq_ignore_ascii_case(sha256)
+    let digest_ok =
+        sha256.is_none_or(|want| net::hex(&hasher.finalize()).eq_ignore_ascii_case(want));
+    if total == size && digest_ok {
+        Ok(f)
+    } else {
+        Err(changed())
+    }
 }
 
 /// Whether an update signed as `new` may replace a copy signed as
@@ -542,7 +570,8 @@ fn write_journal(dir: &Path, j: &Journal) -> Result<(), String> {
     let json = serde_json::to_string_pretty(j).map_err(|e| e.to_string())?;
     let tmp = staging_dir(dir).join("journal.tmp");
     std::fs::write(&tmp, json).map_err(|e| format!("Could not write the update journal: {e}"))?;
-    let _ = std::fs::remove_file(journal_path(dir));
+    // Replaced in one step: the new ForgeDock polls the journal, and a moment
+    // without one would read as "finished" and leave the .old files behind.
     std::fs::rename(&tmp, journal_path(dir))
         .map_err(|e| format!("Could not write the update journal: {e}"))
 }
@@ -1095,16 +1124,23 @@ pub fn run_helper(
     // ForgeDock closes itself right after starting the helper; if it hangs,
     // the setup's /CLOSEAPPLICATIONS closes it.
     let _ = wait_for_exit(plan.wait_pid, Duration::from_secs(60));
-    let outcome = if !file_matches(&plan.setup, plan.setup_size, &plan.setup_sha256) {
-        Err("the downloaded setup changed after it was checked".to_string())
-    } else {
-        runner.run_and_wait(&plan.setup, &plan.args)
+    // Checked and run under one lock, so the file cannot be swapped between.
+    let outcome = match lock_verified(&plan.setup, plan.setup_size, &plan.setup_sha256) {
+        Err(_) => Err("the downloaded setup changed after it was checked".to_string()),
+        Ok(lock) => {
+            let r = runner.run_and_wait(&plan.setup, &plan.args);
+            drop(lock);
+            r
+        }
     };
     let args = match &outcome {
         Ok(0) => vec!["--updated-from".to_string(), plan.from.clone()],
         Ok(code) => vec![
             "--update-failed".to_string(),
-            format!("the setup ended with code {code}"),
+            format!(
+                "{} (exit code {code})",
+                crate::quiet::setup_exit_message(*code)
+            ),
         ],
         Err(e) => vec!["--update-failed".to_string(), e.clone()],
     };
@@ -1647,6 +1683,83 @@ mod tests {
         assert!(!user.contains(&"/ALLUSERS".to_string()));
         assert!(user.last().unwrap().starts_with("/LOG="));
         assert!(setup_args(false, log).contains(&"/ALLUSERS".to_string()));
+    }
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let base = if Path::new("D:\\").is_dir() {
+            PathBuf::from("D:\\ForgeDockTests")
+        } else {
+            std::env::temp_dir().join("ForgeDockTests")
+        };
+        let d = base.join(format!("unit-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    /// The new ForgeDock polls the journal while the old one rewrites it
+    /// (confirmed = true). It must never see it missing: that reads as
+    /// "finished" and leaves the .old files and the journal behind.
+    #[test]
+    fn journal_is_never_missing_while_rewritten() {
+        let dir = temp_dir("journal");
+        std::fs::create_dir_all(staging_dir(&dir)).unwrap();
+        let j = Journal {
+            from: "1.3.0".into(),
+            to: "1.3.1".into(),
+            exe: "ForgeDock.exe".into(),
+            replaced: vec!["ForgeDock.exe".into()],
+            added: vec![],
+            confirmed: false,
+        };
+        write_journal(&dir, &j).unwrap();
+        let stop = std::sync::Arc::new(AtomicBool::new(false));
+        let reader = {
+            let (dir, stop) = (dir.clone(), stop.clone());
+            std::thread::spawn(move || {
+                let mut missing = 0;
+                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                    if read_journal(&dir).is_none() {
+                        missing += 1;
+                    }
+                }
+                missing
+            })
+        };
+        for i in 0..400 {
+            let mut k = j.clone();
+            k.confirmed = i % 2 == 0;
+            write_journal(&dir, &k).unwrap();
+        }
+        stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(reader.join().unwrap(), 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A checked setup cannot be changed, replaced or deleted while it is
+    /// held for running, and a wrong size or checksum is refused.
+    #[test]
+    fn verified_file_is_locked_until_released() {
+        use sha2::{Digest, Sha256};
+        let dir = temp_dir("lock");
+        let f = dir.join("X-Setup.exe");
+        std::fs::write(&f, b"MZ setup").unwrap();
+        let sha = net::hex(&Sha256::digest(b"MZ setup"));
+        assert!(lock_verified(&f, 9, &sha).is_err(), "size");
+        assert!(lock_verified(&f, 8, &"0".repeat(64)).is_err(), "checksum");
+        assert!(lock_verified(&f, 8, "").is_err(), "no checksum");
+        assert!(lock_checked(&f, 8, None).is_ok(), "size only");
+        let lock = lock_verified(&f, 8, &sha.to_uppercase()).unwrap();
+        assert!(std::fs::write(&f, b"MZ evil!").is_err());
+        assert!(std::fs::OpenOptions::new().append(true).open(&f).is_err());
+        assert!(std::fs::rename(&f, dir.join("moved.exe")).is_err());
+        assert!(std::fs::remove_file(&f).is_err());
+        // Reading (which running it needs) still works.
+        assert_eq!(std::fs::read(&f).unwrap(), b"MZ setup");
+        drop(lock);
+        std::fs::write(&f, b"MZ evil!").unwrap();
+        assert!(!file_matches(&f, 8, &sha));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

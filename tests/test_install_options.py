@@ -35,6 +35,27 @@ Name: "main"; Description: "Program files"; Types: full compact
 Source: "x.exe"; DestDir: "{app}"
 '''
 
+CODE = r'''
+[Setup]
+AppName=X
+CloseApplications=no
+
+[Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+  Exe: String;
+begin
+  Result := '';
+  Exe := ExpandConstant('{app}\X.exe');
+  if FileExists(Exe) then
+  begin
+    Exec(Exe, '--quit', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Sleep(1500);
+  end;
+end;
+'''
+
 
 class ParseTests(unittest.TestCase):
     def test_entry_fields_handles_doubled_quotes(self):
@@ -69,6 +90,20 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(silent["privileges"], "admin")  # Inno's default
         self.assertTrue(silent["close_applications"])
         self.assertTrue(silent["use_previous_tasks"])
+
+    def test_setup_that_quits_the_running_app(self):
+        code = CODE
+        _, _, silent = io.options_for({"id": "x", "name": "X"}, code)
+        self.assertTrue(silent["quits_app"])
+        self.assertFalse(silent["close_applications"])
+        # Stopping only a background part (EventForge's --stop-watch) is not enough.
+        _, _, silent = io.options_for({"id": "x", "name": "X"}, code.replace("--quit", "--stop-watch"))
+        self.assertNotIn("quits_app", silent)
+        # Commented out, or no PrepareToInstall at all.
+        _, _, silent = io.options_for({"id": "x", "name": "X"}, code.replace("    Exec(", "    // Exec("))
+        self.assertNotIn("quits_app", silent)
+        _, _, silent = io.options_for({"id": "x", "name": "X"}, ISS)
+        self.assertNotIn("quits_app", silent)
 
     def test_catalog_is_in_sync_with_the_generator(self):
         with open(os.path.join(HERE, "..", "catalog.json"), encoding="utf-8") as f:

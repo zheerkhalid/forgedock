@@ -113,6 +113,9 @@ pub(super) struct Job {
     pub cancel: Arc<AtomicBool>,
     /// Downloaded; the setup now runs without windows.
     pub installing: bool,
+    /// The release file being downloaded (size and SHA-256 are checked
+    /// again, under a lock, right before a quiet setup runs).
+    pub asset: Option<crate::github::Asset>,
 }
 
 /// The install options panel of a Forge app.
@@ -959,8 +962,21 @@ impl App {
     // Actions
     // ----------------------------------------------------------------------------------
 
+    /// While ForgeDock downloads and installs its own update it is about to
+    /// close: nothing else may start, or its result would be lost.
+    pub(super) fn refuse_while_self_updating(&mut self) -> bool {
+        if self.self_job.is_some() {
+            self.toast(
+                "ForgeDock is updating itself and restarts in a moment. Try again after that.",
+                true,
+            );
+            return true;
+        }
+        false
+    }
+
     pub(super) fn start_job(&mut self, ctx: &egui::Context, id: &str, kind: JobKind) {
-        if self.jobs.contains_key(id) {
+        if self.jobs.contains_key(id) || self.refuse_while_self_updating() {
             return;
         }
         let Some(app) = self.find_app(id) else { return };
@@ -1009,6 +1025,7 @@ impl App {
             total: asset.size,
             cancel: Arc::new(AtomicBool::new(false)),
             installing: false,
+            asset: Some(asset.clone()),
         };
         let (progress, cancel) = (job.progress.clone(), job.cancel.clone());
         self.jobs.insert(id.to_string(), job);
@@ -1023,7 +1040,7 @@ impl App {
     }
 
     fn job_done(&mut self, id: &str, kind: JobKind, result: Result<PathBuf, String>) {
-        self.jobs.remove(id);
+        let asset = self.jobs.remove(id).and_then(|j| j.asset);
         let name = self
             .find_app(id)
             .map(|a| a.name)
@@ -1040,7 +1057,10 @@ impl App {
                     .unwrap_or_default();
                 self.toast(format!("Saved {file} to {folder}"), false);
             }
-            Ok(path) if self.quiet_wanted(id, kind) => self.run_quiet(id, kind, path),
+            Ok(path) if self.quiet_wanted(id, kind) => match asset {
+                Some(asset) => self.run_quiet(id, kind, path, asset),
+                None => self.toast(format!("{name}: the download was not checked."), true),
+            },
             Ok(path) => {
                 self.install_plans.remove(id);
                 let started = actions::installer_launch(&path).and_then(|l| actions::run(&l));
@@ -1161,6 +1181,9 @@ impl App {
     fn uninstall(&mut self, ctx: &egui::Context, id: &str) {
         if self.demo {
             self.toast("Demo mode: nothing is uninstalled.", false);
+            return;
+        }
+        if self.refuse_while_self_updating() {
             return;
         }
         if self.confirm_quiet {
@@ -1292,6 +1315,7 @@ impl App {
             total: file.size.unwrap_or(0),
             cancel: Arc::new(AtomicBool::new(false)),
             installing: false,
+            asset: None,
         };
         let (progress, cancel) = (job.progress.clone(), job.cancel.clone());
         self.c_jobs.insert(id.to_string(), job);

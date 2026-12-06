@@ -1205,7 +1205,8 @@
         "privileges": "lowest",
         "close_applications": false,
         "restart_applications": true,
-        "use_previous_tasks": true
+        "use_previous_tasks": true,
+        "quits_app": true
       }
     },
     {
@@ -1438,7 +1439,8 @@
         "privileges": "lowest",
         "close_applications": false,
         "restart_applications": true,
-        "use_previous_tasks": true
+        "use_previous_tasks": true,
+        "quits_app": true
       }
     },
     {
@@ -1517,7 +1519,8 @@
         "privileges": "lowest",
         "close_applications": false,
         "restart_applications": true,
-        "use_previous_tasks": true
+        "use_previous_tasks": true,
+        "quits_app": true
       }
     },
     {
@@ -1904,7 +1907,8 @@
         "privileges": "lowest",
         "close_applications": false,
         "restart_applications": true,
-        "use_previous_tasks": true
+        "use_previous_tasks": true,
+        "quits_app": true
       }
     },
     {

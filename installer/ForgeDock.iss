@@ -11,7 +11,11 @@
 ; make the update fail instead of closing the other window.
 
 #ifndef AppVersion
-  #define AppVersion "1.3.0"
+  #define AppVersion "1.3.1"
+#endif
+; The cargo target folder (scripts\package.ps1 passes CARGO_TARGET_DIR when it is set).
+#ifndef TargetDir
+  #define TargetDir "..\target"
 #endif
 
 [Setup]
@@ -34,7 +38,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
 OutputBaseFilename=ForgeDock-Setup
-SetupIconFile=..\target\forgedock.ico
+SetupIconFile={#TargetDir}\forgedock.ico
 UninstallDisplayIcon={app}\ForgeDock.exe
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -50,7 +54,7 @@ VersionInfoDescription=ForgeDock Setup
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "..\target\release\ForgeDock.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#TargetDir}\release\ForgeDock.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]

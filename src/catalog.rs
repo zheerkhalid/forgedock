@@ -112,6 +112,9 @@ pub struct Silent {
     pub use_previous_tasks: bool,
     /// The setup refuses to run while the app is open.
     pub app_mutex: bool,
+    /// The setup asks a running copy to exit itself (`--quit` from its
+    /// PrepareToInstall), even without the Restart Manager.
+    pub quits_app: bool,
 }
 
 impl Default for Silent {
@@ -123,6 +126,7 @@ impl Default for Silent {
             restart_applications: true,
             use_previous_tasks: true,
             app_mutex: false,
+            quits_app: false,
         }
     }
 }

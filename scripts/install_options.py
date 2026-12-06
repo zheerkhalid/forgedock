@@ -177,7 +177,25 @@ def options_for(app, text):
         silent["overrides_allowed"] = overrides
     if setup_value(secs, "AppMutex"):
         silent["app_mutex"] = True
+    if quits_running_app(text):
+        silent["quits_app"] = True
     return tasks, components, silent
+
+
+def quits_running_app(text):
+    """True when the setup's PrepareToInstall asks a running copy of the app
+    to exit (Exec of the app's EXE in {app} with '--quit'), so an update can go
+    ahead while the app is open even with CloseApplications=no."""
+    m = re.search(
+        r"function\s+PrepareToInstall\b(.*?)^end;", text, re.IGNORECASE | re.DOTALL | re.MULTILINE
+    )
+    if not m:
+        return False
+    body = "\n".join(l for l in m.group(1).splitlines() if not l.strip().startswith("//"))
+    return bool(
+        re.search(r"\{app\}\\[^']+\.exe", body, re.IGNORECASE)
+        and re.search(r"\bExec\s*\([^;]*'--quit'", body, re.IGNORECASE)
+    )
 
 
 def main():

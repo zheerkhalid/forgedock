@@ -165,7 +165,13 @@ impl App {
             }
     }
 
-    pub(super) fn run_quiet(&mut self, id: &str, kind: JobKind, setup: PathBuf) {
+    pub(super) fn run_quiet(
+        &mut self,
+        id: &str,
+        kind: JobKind,
+        setup: PathBuf,
+        asset: crate::github::Asset,
+    ) {
         let Some(app) = self.find_app(id) else { return };
         let Some(silent) = app.silent.clone() else {
             return;
@@ -214,6 +220,7 @@ impl App {
                 total: 0,
                 cancel: Arc::new(AtomicBool::new(false)),
                 installing: true,
+                asset: None,
             },
         );
         let tx = self.tx.clone();
@@ -223,7 +230,7 @@ impl App {
         let before = self.installed.get(&id).map(|i| i.version.clone());
         let name = app.name.clone();
         std::thread::spawn(move || {
-            let mut result = quiet::run(&ShellSetupRunner, &setup, &args, &log);
+            let mut result = quiet::run_verified(&ShellSetupRunner, &setup, &asset, &args, &log);
             if result.is_ok() {
                 // The setup has ended; its uninstall entry tells what is there now.
                 let ok = wait_registry(Duration::from_secs(20), |entries| {
@@ -395,6 +402,9 @@ impl App {
     // ----------------------------------------------------------------------------------
 
     pub(super) fn c_install_quietly(&mut self, e: &crate::community::Entry, path: &Path) {
+        if self.refuse_while_self_updating() {
+            return;
+        }
         let launch = match crate::community::installer_launch(e, path, true) {
             Ok(l) => l,
             Err(err) => return self.toast(err, true),
