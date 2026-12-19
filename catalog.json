@@ -2174,6 +2174,80 @@
         "use_previous_tasks": true,
         "overrides_allowed": "dialog"
       }
+    },
+    {
+      "id": "hostforge",
+      "name": "HostForge",
+      "tagline": "Your servers, one double-click away.",
+      "category": "Developer",
+      "status": "available",
+      "description": [
+        "An SSH client and host manager for Windows: save your servers once, then open each one in a tab with a double-click.",
+        "Every host keeps its own command history, so the command you ran last week is a click away. Files go over SFTP in the side panel, port forwarding is one switch, and snippets run in one tab or in all of them.",
+        "Passwords, keys and history are encrypted on your PC with Windows DPAPI, with an optional master password. Server keys are checked strictly: a changed key stops the connection with a clear warning."
+      ],
+      "features": [
+        "Hosts with groups, tags, colour labels and search; double-click to connect",
+        "Password, key (with passphrase) or SSH agent sign-in (Pageant or Windows OpenSSH agent)",
+        "Jump hosts (ProxyJump) and keep-alive per host",
+        "Real xterm terminal: colours, mouse, alternate screen; vim, htop and nano work",
+        "Tabs and split panes, reconnect, duplicate and rename",
+        "Per-host command history: search, click to paste, double-click to run; encrypted",
+        "Multi-line snippets for one tab or every connected tab",
+        "Keychain: generate Ed25519 or RSA keys, import OpenSSH and PuTTY keys",
+        "Strict known-hosts checking with a fingerprint prompt and a loud changed-key warning",
+        "SFTP panel with drag and drop upload, download, rename and delete",
+        "Local and remote port forwarding",
+        "Import from ~/.ssh/config and PuTTY on request; encrypted backup and restore"
+      ],
+      "specs": {
+        "platform": "Windows 10 and 11 (64-bit)",
+        "language": "Rust",
+        "licence": "MIT",
+        "needs_admin": "No",
+        "size": "About 9 MB (EXE), 5 MB installer"
+      },
+      "repo": "zheerkhalid/hostforge",
+      "accent": [
+        "#8B7CFF",
+        "#3B1F9E"
+      ],
+      "icon": "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/assets/hostforge-icon.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/terminal.png",
+        "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/hosts.png",
+        "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/split.png",
+        "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/sftp.png",
+        "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/hostkey.png",
+        "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/editor.png",
+        "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/keychain.png",
+        "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/hosts-light.png",
+        "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/terminal-light.png"
+      ],
+      "assets": {
+        "setup": "HostForge-Setup.exe",
+        "portable": "HostForge-*-portable-x64.zip",
+        "exe": "HostForge.exe"
+      },
+      "detect": {
+        "inno_app_id": "{2A201666-789C-43F9-A172-95F8AB486A77}",
+        "display_name": "HostForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
+      }
     }
   ]
 }
