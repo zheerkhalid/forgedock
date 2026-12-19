@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.4.0] - 2026-12-19
+
+### Added
+- **Install several apps at once.** Every Forge app card and every row of Other free apps has a tick box, with **Select all** (what is shown) and **Clear**. While apps are ticked a bar at the bottom says how many and offers **Install N selected** (and **Update N selected** when ticked apps have updates). Apps that are installed and up to date, coming soon, or have nothing ForgeDock can download cannot be ticked.
+- **One at a time, quietly.** Ticked apps go into a queue that runs a single setup at a time, never two side by side. Forge apps install quietly with their setup's **default options** (there is no options panel in this mode; the bar says so). Other free apps use the quiet switch their publisher documents; apps without one (OBS Studio, qBittorrent, MPC-HC, Mister Download Manager) open their own setup, and the bar warns about them beforehand. Every download is checked exactly as for a single install (size, SHA-256, Authenticode signer) and checked again under a lock right before it runs.
+- **The queue panel** at the bottom of the window shows each app's state: waiting, downloading with its percentage, checking, installing, done, or failed with the reason. Waiting apps can be cancelled one by one or all at once ("Cancel waiting"); a failure does not stop the rest. When the queue is done it shows a summary ("Queue finished: 4 done, 1 failed").
+- **Seven new free apps** in Other free apps, each downloaded from its official source:
+  - **Firefox** (Mozilla, MPL-2.0): `download.mozilla.org` (firefox-latest-ssl, win64, en-US), the version from Mozilla's product-details, the SHA-256 from `archive.mozilla.org`'s SHA256SUMS, signed by Mozilla Corporation; quiet install `/S`.
+  - **SumatraPDF** (GPL-3.0): sumatrapdfreader.org. It publishes no checksum, so its signature (Krzysztof Kowalczyk) is required; quiet install `-install -silent`.
+  - **7-Zip** (LGPL-2.1-or-later): GitHub releases of ip7z/7zip with GitHub's SHA-256; quiet install `/S`.
+  - **qBittorrent** (GPL-2.0-or-later): GitHub releases with GitHub's SHA-256; no documented quiet switch, so its setup opens.
+  - **Everything** (voidtools, freeware): voidtools.com with the SHA-256 file voidtools publishes, signed by voidtools PTY LTD; quiet install `/S`.
+  - **OBS Studio** (GPL-2.0-or-later): GitHub releases with GitHub's SHA-256, signed by OBS Project, LLC, also as a portable ZIP; no documented quiet switch, so its setup opens.
+  - **Microsoft PowerToys** (MIT): the per-user installer from GitHub releases with GitHub's SHA-256, signed by Microsoft Corporation; quiet install `/quiet`.
+  Each entry names the page that documents its quiet switch (shown on the app's page). Their official icons are kept in the repository as small PNGs.
+- An app page for each of the other free apps (click a row): version, size, where it comes from, how it is checked, the signer it must have, the quiet switch and its documentation, release notes.
+
+### Changed
+- **Other free apps is a compact list**: icon, name, licence (Open source or Freeware), one line about it, publisher, version and size, and one button, in two columns on a normal window: about three times as many apps on screen as before. The Forge apps' cards are unchanged.
+- **Update all runs the updates one at a time** through the same queue (before, the setups could run side by side), and so do automatic app updates.
+- ForgeDock never updates itself in the middle of a queue: an update found meanwhile waits until the queue is done. Single installs and uninstalls wait for the queue too.
+- A Windows Installer bundle's exit code 3010 ("done, restart later") counts as success for documented quiet installs.
+- Versions written as `release-5.3.1` (qBittorrent's tags) are understood.
+- Dependencies: eframe/egui 0.32 and zip 9, and `cargo update` (cargo-deny advisories and sources checks pass); Rust 1.89 or newer is needed to build.
+
 ## [1.3.1] - 2026-12-06
 
 ### Fixed

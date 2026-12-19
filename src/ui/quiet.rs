@@ -12,21 +12,9 @@ use eframe::egui::{self, vec2, Align, Layout, RichText};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-/// Reads the uninstall entries until `done` says yes, for up to `limit`.
-fn wait_registry(limit: Duration, done: impl Fn(&[installed::RegEntry]) -> bool) -> bool {
-    let start = Instant::now();
-    loop {
-        if done(&installed::scan()) {
-            return true;
-        }
-        if start.elapsed() > limit {
-            return false;
-        }
-        std::thread::sleep(Duration::from_millis(500));
-    }
-}
+use crate::batch::wait_registry;
 
 impl App {
     fn logs_dir(&self) -> PathBuf {
@@ -328,13 +316,16 @@ impl App {
             .iter()
             .filter(|a| self.state(a) == AppState::Update && a.silent.is_some())
             .filter(|a| a.needs_forgedock(crate::VERSION).is_none())
+            .filter(|a| self.forge_pick(&a.id) == Some(crate::queue::Op::Update))
             .map(|a| a.id.clone())
             .collect();
-        for id in ids {
-            if !self.jobs.contains_key(&id) {
-                self.start_job(ctx, &id, JobKind::Update);
-            }
-        }
+        // One at a time, through the queue.
+        self.enqueue(
+            ctx,
+            crate::queue::Scope::Forge,
+            &ids,
+            crate::queue::Op::Update,
+        );
     }
 
     // ----------------------------------------------------------------------------------
@@ -402,7 +393,7 @@ impl App {
     // ----------------------------------------------------------------------------------
 
     pub(super) fn c_install_quietly(&mut self, e: &crate::community::Entry, path: &Path) {
-        if self.refuse_while_self_updating() {
+        if self.refuse_while_self_updating() || self.refuse_while_queue() {
             return;
         }
         let launch = match crate::community::installer_launch(e, path, true) {

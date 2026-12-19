@@ -187,11 +187,12 @@ pub fn blocked_while_running(silent: &Silent, name: &str) -> Option<String> {
 }
 
 /// Exit codes of the other publishers' documented quiet installers that mean
-/// success: 0, and 3010 for an MSI that wants a restart later.
+/// success: 0, and 3010 for an MSI or a Windows Installer bundle (PowerToys)
+/// that wants a restart later.
 pub fn other_installer_ok(code: u32, msi: bool) -> Result<(), String> {
     match (code, msi) {
         (0, _) => Ok(()),
-        (3010, true) => Ok(()),
+        (3010, _) => Ok(()),
         (1602, true) => Err("the installation was cancelled (exit code 1602)".into()),
         (1603, true) => Err("the installation failed (exit code 1603)".into()),
         (1618, true) => Err("another installation is in progress (exit code 1618)".into()),
@@ -402,7 +403,8 @@ mod tests {
         assert!(setup_exit_message(2).contains("cancelled"));
         assert!(setup_exit_message(99).contains("99"));
         assert!(other_installer_ok(3010, true).is_ok());
-        assert!(other_installer_ok(3010, false).is_err());
+        assert!(other_installer_ok(3010, false).is_ok());
+        assert!(other_installer_ok(1, false).is_err());
         assert!(other_installer_ok(1603, true).is_err());
     }
 

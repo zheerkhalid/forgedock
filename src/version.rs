@@ -2,10 +2,27 @@
 
 use std::cmp::Ordering;
 
-/// The numeric parts of a version. A leading `v` and any suffix after the
-/// numbers (`-beta`, `+build`) are ignored.
+/// A tag without its word prefix: `v1.2` and `release-5.3.1` give the
+/// numbers (a short run of letters, `-` and `_` before the first digit).
+fn strip_prefix(text: &str) -> &str {
+    let t = text.trim();
+    match t.find(|c: char| c.is_ascii_digit()) {
+        Some(i)
+            if i <= 10
+                && t[..i]
+                    .chars()
+                    .all(|c| c.is_ascii_alphabetic() || c == '-' || c == '_') =>
+        {
+            &t[i..]
+        }
+        _ => t,
+    }
+}
+
+/// The numeric parts of a version. A leading `v` (or `release-`) and any
+/// suffix after the numbers (`-beta`, `+build`) are ignored.
 pub fn parse(text: &str) -> Vec<u64> {
-    let t = text.trim().trim_start_matches(['v', 'V']);
+    let t = strip_prefix(text);
     let mut parts = Vec::new();
     for piece in t.split('.') {
         let digits: String = piece.chars().take_while(|c| c.is_ascii_digit()).collect();
@@ -103,9 +120,9 @@ pub fn is_prerelease(text: &str) -> bool {
     !prerelease(text).is_empty()
 }
 
-/// `v1.2.3` -> `1.2.3`.
+/// `v1.2.3` -> `1.2.3`, `release-5.3.1` -> `5.3.1`.
 pub fn display(tag: &str) -> String {
-    tag.trim().trim_start_matches(['v', 'V']).to_string()
+    strip_prefix(tag).to_string()
 }
 
 #[cfg(test)]
@@ -119,6 +136,9 @@ mod tests {
         assert_eq!(parse("2.3.4-beta.1"), vec![2, 3, 4]);
         assert_eq!(parse(" V10 "), vec![10]);
         assert!(parse("latest").is_empty());
+        assert_eq!(parse("release-5.3.1"), vec![5, 3, 1]);
+        assert_eq!(display("release-5.3.1"), "5.3.1");
+        assert_eq!(display("v0.102.3290"), "0.102.3290");
     }
 
     #[test]

@@ -109,10 +109,8 @@ fn sha(bytes: &[u8]) -> String {
 }
 
 fn temp(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "forgedock-community-{name}-{}",
-        std::process::id()
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("forgedock-community-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -126,7 +124,8 @@ const GRID_API: &str = "https://api.github.com/repos/storytold/gridcraft/release
 const GRID_MSI: &str =
     "https://github.com/storytold/gridcraft/releases/download/v0.20.0/gridcraft-0.20.0-windows-x64.msi";
 const GRID_ZIP: &str = "https://github.com/storytold/gridcraft/releases/download/v0.20.0/gridcraft-0.20.0-windows-x64-portable.zip";
-const ASSET_HOST: &str = "https://release-assets.githubusercontent.com/github-production-release-asset/1/2?sig=x";
+const ASSET_HOST: &str =
+    "https://release-assets.githubusercontent.com/github-production-release-asset/1/2?sig=x";
 
 fn grid_release(msi: &[u8], zip: &[u8]) -> String {
     format!(
@@ -178,7 +177,10 @@ fn github_app_latest_download_check_and_install_command() {
     assert_eq!(latest.version, "0.20.0");
     assert_eq!(latest.date(), "29 Nov 2026");
     let setup = latest.setup.clone().unwrap();
-    assert_eq!(setup.name, "gridcraft-0.20.0-windows-x64.msi", "x64, not arm64");
+    assert_eq!(
+        setup.name, "gridcraft-0.20.0-windows-x64.msi",
+        "x64, not arm64"
+    );
     assert_eq!(setup.size, Some(msi.len() as u64));
     assert_eq!(setup.checksum_from, "GitHub");
     assert!(latest.portable.is_some());
@@ -221,13 +223,30 @@ fn github_download_refuses_altered_files_and_foreign_hosts() {
     let latest = community::fetch_latest(&http, &e).unwrap();
     let setup = latest.setup.unwrap();
     let dir = temp("altered");
-    let r = community::download(&http, &e, &setup, &dir, &AtomicU64::new(0), &AtomicBool::new(false));
-    assert!(r.unwrap_err().contains("checksum"), "same size, other bytes");
+    let r = community::download(
+        &http,
+        &e,
+        &setup,
+        &dir,
+        &AtomicU64::new(0),
+        &AtomicBool::new(false),
+    );
+    assert!(
+        r.unwrap_err().contains("checksum"),
+        "same size, other bytes"
+    );
     assert!(!dir.join(&setup.name).exists(), "a bad file is deleted");
 
     // A redirect off GitHub's download hosts is refused before any request to it.
     let http = MockHttp::default().redirect(GRID_MSI, "https://evil.example/x.msi");
-    let r = community::download(&http, &e, &setup, &dir, &AtomicU64::new(0), &AtomicBool::new(false));
+    let r = community::download(
+        &http,
+        &e,
+        &setup,
+        &dir,
+        &AtomicU64::new(0),
+        &AtomicBool::new(false),
+    );
     assert!(r.unwrap_err().contains("Refused"));
     assert!(!http.requested().iter().any(|r| r.contains("evil.example")));
 
@@ -235,7 +254,14 @@ fn github_download_refuses_altered_files_and_foreign_hosts() {
     let mut other = setup.clone();
     other.url = "https://github.com/someoneelse/gridcraft/releases/download/v1/gridcraft-0.20.0-windows-x64.msi".into();
     let http = MockHttp::default();
-    let r = community::download(&http, &e, &other, &dir, &AtomicU64::new(0), &AtomicBool::new(false));
+    let r = community::download(
+        &http,
+        &e,
+        &other,
+        &dir,
+        &AtomicU64::new(0),
+        &AtomicBool::new(false),
+    );
     assert!(r.is_err());
     assert!(http.requested().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
@@ -291,16 +317,27 @@ fn direct_app_version_checksum_mirror_and_quick_install() {
     assert_eq!(setup.url, VLC_EXE);
     assert_eq!(setup.sha256.as_deref(), Some(sha(&exe).as_str()));
     assert_eq!(setup.checksum_from, "download.videolan.org");
-    assert_eq!(setup.size, Some(exe.len() as u64), "HEAD through the mirror");
+    assert_eq!(
+        setup.size,
+        Some(exe.len() as u64),
+        "HEAD through the mirror"
+    );
     // The checksum came from the official host, never from a mirror.
-    assert!(http
-        .requested()
-        .contains(&format!("GET {VLC_EXE}.sha256")));
-    assert!(latest.portable.is_some_and(|p| p.url == VLC_ZIP && p.sha256.is_none()));
+    assert!(http.requested().contains(&format!("GET {VLC_EXE}.sha256")));
+    assert!(latest
+        .portable
+        .is_some_and(|p| p.url == VLC_ZIP && p.sha256.is_none()));
 
     let dir = temp("vlc");
-    let path = community::download(&http, &e, &setup, &dir, &AtomicU64::new(0), &AtomicBool::new(false))
-        .expect("download through the mirror");
+    let path = community::download(
+        &http,
+        &e,
+        &setup,
+        &dir,
+        &AtomicU64::new(0),
+        &AtomicBool::new(false),
+    )
+    .expect("download through the mirror");
     assert_eq!(std::fs::read(&path).unwrap(), exe);
 
     let runner = FakeRunner::default();
@@ -313,7 +350,10 @@ fn direct_app_version_checksum_mirror_and_quick_install() {
     let ran = runner.0.lock().unwrap().clone();
     assert_eq!(ran[0].file, path.display().to_string());
     assert_eq!(ran[0].params, "", "normal install: no switches");
-    assert_eq!(ran[1].params, "/L=1033 /S", "VideoLAN's documented switches");
+    assert_eq!(
+        ran[1].params, "/L=1033 /S",
+        "VideoLAN's documented switches"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -327,22 +367,45 @@ fn direct_app_needs_a_matching_checksum() {
     let mut setup = latest.setup.unwrap();
     setup.size = None; // so only the checksum can catch it
     let dir = temp("vlc-bad");
-    let r = community::download(&http, &e, &setup, &dir, &AtomicU64::new(0), &AtomicBool::new(false));
+    let r = community::download(
+        &http,
+        &e,
+        &setup,
+        &dir,
+        &AtomicU64::new(0),
+        &AtomicBool::new(false),
+    );
     assert!(r.unwrap_err().contains("checksum"));
-    assert!(std::fs::read_dir(&dir).unwrap().next().is_none(), "nothing left behind");
+    assert!(
+        std::fs::read_dir(&dir).unwrap().next().is_none(),
+        "nothing left behind"
+    );
 
     // No published checksum: not downloaded at all.
     setup.sha256 = None;
     let http = vlc_http(&exe, "x");
-    let r = community::download(&http, &e, &setup, &dir, &AtomicU64::new(0), &AtomicBool::new(false));
+    let r = community::download(
+        &http,
+        &e,
+        &setup,
+        &dir,
+        &AtomicU64::new(0),
+        &AtomicBool::new(false),
+    );
     assert!(r.unwrap_err().contains("checksum"));
     assert!(http.requested().is_empty());
 
     // A plain-HTTP mirror is refused.
-    let http = MockHttp::default()
-        .redirect(VLC_EXE, "http://mirror.example.net/vlc.exe");
+    let http = MockHttp::default().redirect(VLC_EXE, "http://mirror.example.net/vlc.exe");
     setup.sha256 = Some(sha(&exe));
-    let r = community::download(&http, &e, &setup, &dir, &AtomicU64::new(0), &AtomicBool::new(false));
+    let r = community::download(
+        &http,
+        &e,
+        &setup,
+        &dir,
+        &AtomicU64::new(0),
+        &AtomicBool::new(false),
+    );
     assert!(r.unwrap_err().contains("Refused"));
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -367,7 +430,10 @@ fn portable_zip_is_unpacked_into_its_own_folder_and_removed_again() {
     let e = entry("gridcraft");
     let root = temp("portable");
     let zip = make_zip(&[
-        ("gridcraft-0.20.0-windows-x64-portable/gridcraft.exe", b"MZ exe"),
+        (
+            "gridcraft-0.20.0-windows-x64-portable/gridcraft.exe",
+            b"MZ exe",
+        ),
         ("gridcraft-0.20.0-windows-x64-portable/readme.txt", b"hi"),
     ]);
     let zip_path = root.join("g.zip");
@@ -395,7 +461,13 @@ fn portable_zip_is_unpacked_into_its_own_folder_and_removed_again() {
     let zip2 = make_zip(&[("gridcraft.exe", b"MZ new")]);
     std::fs::write(&zip_path, &zip2).unwrap();
     community::extract_portable(&zip_path, &apps, &e, "0.21.0").unwrap();
-    assert_eq!(community::read_portable(&apps, "gridcraft").unwrap().0.version, "0.21.0");
+    assert_eq!(
+        community::read_portable(&apps, "gridcraft")
+            .unwrap()
+            .0
+            .version,
+        "0.21.0"
+    );
 
     // A shortcut, written to the temp folder rather than the Start menu.
     let lnk = root.join("GridCraft.lnk");
@@ -451,7 +523,9 @@ fn uninstall_runs_the_registered_uninstaller_only() {
     let found = community::find(&reg, &e.detect).expect("detected by name and publisher");
     assert_eq!(found.version, "0.19.0");
     assert!(forgedock::version::is_newer("0.20.1", &found.version));
-    runner.run(&community::uninstall_launch(&found).unwrap()).unwrap();
+    runner
+        .run(&community::uninstall_launch(&entry("vlc"), &found).unwrap())
+        .unwrap();
     let ran = runner.0.lock().unwrap().clone();
     assert!(ran[0].file.to_ascii_lowercase().ends_with("msiexec.exe"));
     assert_eq!(ran[0].params, "/x {4F1A2B3C-0000-4000-8000-123456789ABC}");

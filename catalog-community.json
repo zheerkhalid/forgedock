@@ -171,6 +171,235 @@
         "display_name": "GridCraft",
         "publisher": "Learning Machines"
       }
+    },
+    {
+      "id": "firefox",
+      "name": "Firefox",
+      "author": "Mozilla",
+      "homepage": "https://www.mozilla.org/firefox/",
+      "source": "https://github.com/mozilla-firefox/firefox",
+      "repo": "",
+      "licence": "MPL-2.0",
+      "category": "Internet",
+      "description": "A fast, private web browser from the non-profit Mozilla, with tracking protection on by default and thousands of add-ons.",
+      "note": "",
+      "icon": "",
+      "accent": "#FF7139",
+      "exe": "firefox.exe",
+      "signer": "Mozilla Corporation",
+      "install": {
+        "type": "direct",
+        "hosts": ["download.mozilla.org", "product-details.mozilla.org", "archive.mozilla.org"],
+        "version_url": "https://product-details.mozilla.org/1.0/firefox_versions.json",
+        "version_pick": "json:LATEST_FIREFOX_VERSION",
+        "setup_url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=en-US",
+        "setup_name": "Firefox-Setup-{version}.exe",
+        "checksum_url": "https://archive.mozilla.org/pub/firefox/releases/{version}/SHA256SUMS",
+        "checksum_name": "win64/en-US/Firefox Setup {version}.exe",
+        "quick_args": "/S"
+      },
+      "quiet_doc": "https://source.firefox.dev/docs/browser/installer/windows/installer/FullConfig.html",
+      "winget": "Mozilla.Firefox",
+      "detect": {
+        "key": "Mozilla Firefox",
+        "display_name": "Mozilla Firefox",
+        "publisher": "Mozilla"
+      },
+      "uninstall_exe": "helper.exe",
+      "uninstall_quiet": ""
+    },
+    {
+      "id": "sumatrapdf",
+      "name": "SumatraPDF",
+      "author": "Krzysztof Kowalczyk",
+      "homepage": "https://www.sumatrapdfreader.org/",
+      "source": "https://github.com/sumatrapdfreader/sumatrapdf",
+      "repo": "sumatrapdfreader/sumatrapdf",
+      "licence": "GPL-3.0",
+      "category": "Office",
+      "description": "A small, fast reader for PDF, ePub, MOBI, comic books (CBZ, CBR), DjVu and XPS files.",
+      "note": "",
+      "icon": "",
+      "accent": "#C9A100",
+      "exe": "SumatraPDF.exe",
+      "signer": "Krzysztof Kowalczyk",
+      "install": {
+        "type": "direct",
+        "hosts": ["www.sumatrapdfreader.org", "files.sumatrapdfreader.org"],
+        "version_url": "https://www.sumatrapdfreader.org/download-free-pdf-viewer",
+        "version_pick": "between:SumatraPDF-|-64-install.exe",
+        "setup_url": "https://www.sumatrapdfreader.org/dl/rel/{version}/SumatraPDF-{version}-64-install.exe",
+        "quick_args": "-install -silent"
+      },
+      "quiet_doc": "https://www.sumatrapdfreader.org/docs/Installer-cmd-line-arguments",
+      "winget": "SumatraPDF.SumatraPDF",
+      "detect": {
+        "key": "SumatraPDF",
+        "display_name": "SumatraPDF",
+        "publisher": "Krzysztof Kowalczyk"
+      },
+      "uninstall_exe": "SumatraPDF.exe",
+      "uninstall_quiet": "-uninstall -silent"
+    },
+    {
+      "id": "7zip",
+      "name": "7-Zip",
+      "author": "Igor Pavlov",
+      "homepage": "https://www.7-zip.org/",
+      "source": "https://github.com/ip7z/7zip",
+      "repo": "ip7z/7zip",
+      "licence": "LGPL-2.1-or-later",
+      "category": "Utilities",
+      "description": "Opens and creates archives: 7z, ZIP, RAR, TAR, ISO and many more, with strong 7z compression and AES-256 encryption.",
+      "note": "",
+      "icon": "",
+      "accent": "#3A3A3A",
+      "exe": "7zFM.exe",
+      "signer": "",
+      "install": {
+        "type": "github_release",
+        "setup": "7z*-x64.exe",
+        "portable": "",
+        "quick_args": "/S"
+      },
+      "quiet_doc": "https://www.7-zip.org/faq.html",
+      "winget": "7zip.7zip",
+      "detect": {
+        "key": "7-Zip",
+        "display_name": "7-Zip",
+        "publisher": "Igor Pavlov"
+      },
+      "uninstall_exe": "",
+      "uninstall_quiet": ""
+    },
+    {
+      "id": "qbittorrent",
+      "name": "qBittorrent",
+      "author": "The qBittorrent project",
+      "homepage": "https://www.qbittorrent.org/",
+      "source": "https://github.com/qbittorrent/qBittorrent",
+      "repo": "qbittorrent/qBittorrent",
+      "licence": "GPL-2.0-or-later",
+      "category": "Internet",
+      "description": "A torrent client without ads: sequential downloading, a built-in search, RSS feeds with filters and a web interface.",
+      "note": "",
+      "icon": "",
+      "accent": "#2F67BA",
+      "exe": "qbittorrent.exe",
+      "signer": "",
+      "install": {
+        "type": "github_release",
+        "setup": "qbittorrent_*_x64_setup.exe",
+        "portable": "",
+        "exclude": "*_lt12_*",
+        "quick_args": ""
+      },
+      "quiet_doc": "",
+      "winget": "qBittorrent.qBittorrent",
+      "detect": {
+        "key": "qBittorrent",
+        "display_name": "qBittorrent",
+        "publisher": "The qBittorrent project"
+      },
+      "uninstall_exe": "",
+      "uninstall_quiet": ""
+    },
+    {
+      "id": "everything",
+      "name": "Everything",
+      "author": "voidtools",
+      "homepage": "https://www.voidtools.com/",
+      "source": "https://www.voidtools.com/",
+      "repo": "",
+      "licence": "Freeware",
+      "category": "Utilities",
+      "description": "Finds files and folders by name instantly, as you type, from an index of your NTFS drives.",
+      "note": "",
+      "icon": "",
+      "accent": "#E2761B",
+      "exe": "Everything.exe",
+      "signer": "voidtools PTY LTD",
+      "install": {
+        "type": "direct",
+        "hosts": ["www.voidtools.com"],
+        "version_url": "https://www.voidtools.com/downloads/",
+        "version_pick": "between:Everything-|.x64-Setup.exe",
+        "setup_url": "https://www.voidtools.com/Everything-{version}.x64-Setup.exe",
+        "portable_url": "https://www.voidtools.com/Everything-{version}.x64.zip",
+        "checksum_url": "https://www.voidtools.com/Everything-{version}.sha256",
+        "quick_args": "/S"
+      },
+      "quiet_doc": "https://www.voidtools.com/forum/viewtopic.php?p=28148",
+      "winget": "voidtools.Everything",
+      "detect": {
+        "key": "Everything",
+        "display_name": "Everything",
+        "publisher": "voidtools"
+      },
+      "uninstall_exe": "",
+      "uninstall_quiet": ""
+    },
+    {
+      "id": "obs-studio",
+      "name": "OBS Studio",
+      "author": "OBS Project",
+      "homepage": "https://obsproject.com/",
+      "source": "https://github.com/obsproject/obs-studio",
+      "repo": "obsproject/obs-studio",
+      "licence": "GPL-2.0-or-later",
+      "category": "Media",
+      "description": "Records and live-streams your screen, webcam and microphone, with scenes, sources, transitions and an audio mixer.",
+      "note": "",
+      "icon": "",
+      "accent": "#3C3A40",
+      "exe": "obs64.exe",
+      "signer": "OBS Project, LLC",
+      "install": {
+        "type": "github_release",
+        "setup": "OBS-Studio-*-Windows-x64-Installer.exe",
+        "portable": "OBS-Studio-*-Windows-x64.zip",
+        "quick_args": ""
+      },
+      "quiet_doc": "",
+      "winget": "OBSProject.OBSStudio",
+      "detect": {
+        "key": "OBS Studio",
+        "display_name": "OBS Studio",
+        "publisher": "OBS Project"
+      },
+      "uninstall_exe": "",
+      "uninstall_quiet": ""
+    },
+    {
+      "id": "powertoys",
+      "name": "Microsoft PowerToys",
+      "author": "Microsoft",
+      "homepage": "https://learn.microsoft.com/windows/powertoys/",
+      "source": "https://github.com/microsoft/PowerToys",
+      "repo": "microsoft/PowerToys",
+      "licence": "MIT",
+      "category": "Utilities",
+      "description": "Tools for power users: FancyZones window layouts, PowerToys Run, Color Picker, PowerRename, Always on Top, Text Extractor and more.",
+      "note": "",
+      "icon": "",
+      "accent": "#1F6FD1",
+      "exe": "PowerToys.exe",
+      "signer": "Microsoft Corporation",
+      "install": {
+        "type": "github_release",
+        "setup": "PowerToysUserSetup-*-x64.exe",
+        "portable": "",
+        "quick_args": "/quiet"
+      },
+      "quiet_doc": "https://learn.microsoft.com/en-us/windows/powertoys/install",
+      "winget": "Microsoft.PowerToys",
+      "detect": {
+        "key": "",
+        "display_name": "PowerToys (Preview)",
+        "publisher": "Microsoft Corporation"
+      },
+      "uninstall_exe": "PowerToysUserSetup-*-x64.exe",
+      "uninstall_quiet": ""
     }
   ]
 }

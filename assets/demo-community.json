@@ -118,5 +118,115 @@
    "sha256": "947fc02b71b3b9a7ee69fa4e3f3c769427349f2e2da588a2c06bf471021563ca",
    "checksum_from": "GitHub"
   }
+ },
+ "7zip": {
+  "notes": "### 7-Zip 26.06\r\n- Improved support for split files created by \"split\" utility in Linux.\r\n- Some bugs and vulnerabilities were fixed.\r\n",
+  "page": "https://github.com/ip7z/7zip/releases/tag/26.06",
+  "portable": null,
+  "published": "2026-11-07T11:45:33Z",
+  "setup": {
+   "checksum_from": "GitHub",
+   "name": "7z2606-x64.exe",
+   "sha256": "9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec",
+   "size": 1659704,
+   "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe"
+  },
+  "version": "26.06"
+ },
+ "everything": {
+  "notes": "",
+  "page": "https://www.voidtools.com/",
+  "portable": {
+   "checksum_from": "www.voidtools.com",
+   "name": "Everything-1.4.1.1032.x64.zip",
+   "sha256": "698df475ec44e638f66f1b6a32d28fea613cec78d3b6310e6abe53431eeb940c",
+   "size": 1906504,
+   "url": "https://www.voidtools.com/Everything-1.4.1.1032.x64.zip"
+  },
+  "published": "",
+  "setup": {
+   "checksum_from": "www.voidtools.com",
+   "name": "Everything-1.4.1.1032.x64-Setup.exe",
+   "sha256": "c42efad041d4c0bb4d4ac97ae7cbe89f153ec1fe078772392e749c7f5d5282d3",
+   "size": 1998736,
+   "url": "https://www.voidtools.com/Everything-1.4.1.1032.x64-Setup.exe"
+  },
+  "version": "1.4.1.1032"
+ },
+ "firefox": {
+  "notes": "",
+  "page": "https://www.mozilla.org/firefox/",
+  "portable": null,
+  "published": "",
+  "setup": {
+   "checksum_from": "archive.mozilla.org",
+   "name": "Firefox-Setup-162.0.1.exe",
+   "sha256": "bddeb1a597f3019cb8229393c81b87e9e912f1a9b1ddd2989468ba7ed46bb4a9",
+   "size": 97467448,
+   "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=en-US"
+  },
+  "version": "162.0.1"
+ },
+ "obs-studio": {
+  "notes": "33.0.3 Hotfix Changes\r\n---------------------\r\n\r\n- Fixed a crash on Windows in 33.0.2 with certain older CPUs [R1CH/Warchamp7]\r\n\r\n\r\n33.0.2 Hotfix Changes\r\n---------------------\r\n\r\n* Fixed macOS Screen Capture not working on Intel-based systems [jcm93]\r\n* Fixed Hybrid MP4 not splitting by time [Johnsoac671]\r\n* Fixed frequent audio dropouts on Decklink output [CyBeRoni]\r\n* Fixed a potential crash when right-clicking a spinbox in certain places [Warchamp7]\r\n* Fixed a crash during shutdown when a native device dialog is still open [prgmitchell]\r\n* Fixed YouTube AutoStop being mistakenly set to the ",
+  "page": "https://github.com/obsproject/obs-studio/releases/tag/33.0.3",
+  "portable": {
+   "checksum_from": "GitHub",
+   "name": "OBS-Studio-33.0.3-Windows-x64.zip",
+   "sha256": "18a68c325adbda6f6082d5281021a8d1e35a6432842800618e8690b71925c107",
+   "size": 235774237,
+   "url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64.zip"
+  },
+  "published": "2026-11-22T02:06:35Z",
+  "setup": {
+   "checksum_from": "GitHub",
+   "name": "OBS-Studio-33.0.3-Windows-x64-Installer.exe",
+   "sha256": "700be33c01468c2a1e43820bbcc49ba914f570f0f82250022bb680fba43b2a67",
+   "size": 193809816,
+   "url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64-Installer.exe"
+  },
+  "version": "33.0.3"
+ },
+ "powertoys": {
+  "notes": "This patch improves upgrade reliability, fixes Mouse Without Borders IP mapping and clipboard file handling, and makes generated diagnostic reports safer to share. See the [v0.102.2933.0 release notes](https://github.com/microsoft/PowerToys/releases/tag/v0.102.2933.0) for the full list of changes in PowerToys v0.102.\r\n\r\n## Installer Hashes\r\n\r\n| Description | Filename | SHA256 |\r\n| --- | --- | --- |\r\n| Per user - x64 | [PowerToysUserSetup-0.102.3290.0-x64.exe](https://github.com/microsoft/PowerToys/releases/download/v0.102.3290/PowerToysUserSetup-0.102.3290.0-x64.exe) | `5B65A6711D21B3AD6B44D84",
+  "page": "https://github.com/microsoft/PowerToys/releases/tag/v0.102.3290",
+  "portable": null,
+  "published": "2026-12-01T04:59:17Z",
+  "setup": {
+   "checksum_from": "GitHub",
+   "name": "PowerToysUserSetup-0.102.3290.0-x64.exe",
+   "sha256": "5b65a6711d21b3ad6b44d84fe7944e1b9cd605d95f4c1533049465d31431884f",
+   "size": 304233344,
+   "url": "https://github.com/microsoft/PowerToys/releases/download/v0.102.3290/PowerToysUserSetup-0.102.3290.0-x64.exe"
+  },
+  "version": "0.102.3290"
+ },
+ "qbittorrent": {
+  "notes": "- BUGFIX: Don't try to obtain pieces info when no metadata is available (glassez) #25070\n- BUGFIX: Add mnemonic for Plugins menu item (vafada) #25111\n- BUGFIX: Preserve encoded plus signs in HTTP queries (zepx) #25114\n- BUGFIX: Treat a lockfile that names our own PID as stale (ghz-max) #25128\n- BUGFIX: Correctly update item-by-path mapping on folder renamed (glassez) #25135\n- BUGFIX: Fix unexpected drop behavior when dragging from Firefox on Windows (Chocobo1) #25140\n- BUGFIX: Use system theme fallback icon for Open Destination Folder button (FTA7700) #25153\n- BUGFIX: Fix content layout isn't ",
+  "page": "https://github.com/qbittorrent/qBittorrent/releases/tag/release-5.3.1",
+  "portable": null,
+  "published": "2026-11-24T08:51:57Z",
+  "setup": {
+   "checksum_from": "GitHub",
+   "name": "qbittorrent_5.3.1_x64_setup.exe",
+   "sha256": "836d0f415fdf195cb861a3bc88ac603d2bf4480f78a334d512ad0e458e7c8db5",
+   "size": 50567475,
+   "url": "https://github.com/qbittorrent/qBittorrent/releases/download/release-5.3.1/qbittorrent_5.3.1_x64_setup.exe"
+  },
+  "version": "5.3.1"
+ },
+ "sumatrapdf": {
+  "notes": "",
+  "page": "https://www.sumatrapdfreader.org/",
+  "portable": null,
+  "published": "",
+  "setup": {
+   "checksum_from": "",
+   "name": "SumatraPDF-3.6.1-64-install.exe",
+   "sha256": null,
+   "size": 11075960,
+   "url": "https://www.sumatrapdfreader.org/dl/rel/3.6.1/SumatraPDF-3.6.1-64-install.exe"
+  },
+  "version": "3.6.1"
  }
 }

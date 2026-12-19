@@ -647,7 +647,10 @@ pub fn stage_zip(zip_path: &Path, dir: &Path, exe_name: &str) -> Result<Vec<Stri
         if entry.is_dir() {
             return Err("The ZIP has folders; a ForgeDock ZIP has none.".into());
         }
-        let raw = entry.name().to_string();
+        let raw = entry
+            .name()
+            .map(|n| n.to_string())
+            .unwrap_or_else(|_| "an unreadable name".into());
         let rel = entry
             .enclosed_name()
             .ok_or_else(|| format!("The ZIP holds an unsafe path ({raw})."))?;

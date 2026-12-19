@@ -10,7 +10,8 @@ const USAGE: &str = "ForgeDock
   ForgeDock.exe                      open the app manager
   ForgeDock.exe --demo               show built-in data; no network, nothing on this PC is changed
   ForgeDock.exe --screenshot <png>   render the window to a PNG and exit
-        [--view discover|app|app:<id>|gallery|installed|updates|settings|about] [--light]
+        [--view discover|app|app:<id>|gallery|installed|updates|settings|about|community|
+                community-app:<id>|select|community-select|queue] [--light]
         [--live-images]              with --demo: still load screenshots from GitHub
   ForgeDock.exe --check-self-update  is a newer ForgeDock out? exit code 0 = up to date,
                                      2 = newer version available, 1 = could not check

@@ -6,6 +6,7 @@ use super::widgets;
 use crate::actions::human_size;
 use crate::catalog::App as CatApp;
 use crate::github::{note_lines, AssetKind};
+use crate::queue::Scope;
 use crate::settings::ThemeChoice;
 use eframe::egui::{
     self, pos2, vec2, Align2, Color32, CornerRadius, Rect, RichText, Sense, Stroke, StrokeKind, Ui,
@@ -71,6 +72,17 @@ impl App {
         }
         let (ready, soon): (Vec<CatApp>, Vec<CatApp>) =
             apps.into_iter().partition(|a| a.available());
+        let shown: Vec<String> = ready.iter().map(|a| a.id.clone()).collect();
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                RichText::new("Tick apps to install several at once, one after the other.")
+                    .size(12.5)
+                    .color(p.faint),
+            );
+            self.selection_tools(ui, Scope::Forge, &shown);
+        });
+        ui.add_space(4.0);
+        self.selection_bar(ui, Scope::Forge);
         egui::ScrollArea::vertical()
             .auto_shrink([false, false])
             .show(ui, |ui| {
@@ -118,8 +130,27 @@ impl App {
         let icon_rect = Rect::from_min_size(rect.min + vec2(16.0, 16.0), vec2(56.0, 56.0));
         let tex = self.icon(ui.ctx(), app);
         widgets::paint_icon(ui, icon_rect, &app.name, app.accents().0, tex.as_ref());
+        // The tick, top right, where installing or updating is possible.
+        let selected = self.is_selected(Scope::Forge, &app.id);
+        let tickable = self.forge_pick(&app.id).is_some() || selected;
+        let mut ticked = false;
+        if tickable {
+            let tick = Rect::from_min_size(
+                pos2(rect.right() - 16.0 - 20.0, rect.top() + 16.0),
+                vec2(20.0, 20.0),
+            );
+            ticked = self.tick_box(ui, tick, Scope::Forge, &app.id);
+        }
+        if selected {
+            ui.painter().rect_stroke(
+                rect,
+                radius,
+                Stroke::new(1.5_f32, p.accent.gamma_multiply(0.8)),
+                StrokeKind::Inside,
+            );
+        }
         let text_x = rect.left() + 86.0;
-        let text_w = width - 86.0 - 14.0;
+        let text_w = width - 86.0 - 14.0 - if tickable { 28.0 } else { 0.0 };
         let name = widgets::galley(ui, &app.name, semibold(17.0), p.text, text_w, 1);
         ui.painter()
             .galley(pos2(text_x, rect.top() + 20.0), name, p.text);
@@ -136,7 +167,9 @@ impl App {
         let state = self.state(app);
         let (label, color) = self.badge_for(ui, state);
         let base = pos2(rect.left() + 16.0, rect.bottom() - 21.0);
-        if self.uninstalling.contains(&app.id) {
+        if let Some((text, color)) = self.queue_badge(ui, Scope::Forge, &app.id) {
+            widgets::paint_badge(ui, base, &text, color);
+        } else if self.uninstalling.contains(&app.id) {
             widgets::paint_badge(ui, base, "Removing…", p.accent);
         } else if self.jobs.get(&app.id).is_some_and(|j| j.installing) {
             widgets::paint_badge(ui, base, "Installing…", p.accent);
@@ -162,7 +195,7 @@ impl App {
             regular(12.5),
             p.faint,
         );
-        if resp.clicked() {
+        if resp.clicked() && !ticked {
             self.pending.push(Action::OpenPage(app.id.clone()));
         }
     }
@@ -175,6 +208,10 @@ impl App {
     fn action_buttons(&mut self, ui: &mut Ui, app: &CatApp, full: bool) {
         let p = pal(ui);
         let id = &app.id;
+        if let Some((text, color)) = self.queue_badge(ui, Scope::Forge, id) {
+            widgets::badge(ui, &text, color);
+            return;
+        }
         if self.uninstalling.contains(id) || self.jobs.get(id).is_some_and(|j| j.installing) {
             let text = if self.uninstalling.contains(id) {
                 "Removing quietly…"
@@ -630,9 +667,9 @@ impl App {
                     apps.len(),
                     if apps.len() == 1 { "" } else { "s" },
                     if self.settings.quiet_updates {
-                        "Each one installs quietly and keeps your install options."
+                        "Update all installs them one at a time, quietly, keeping your install options."
                     } else {
-                        "Each one downloads its installer and opens it."
+                        "Update all opens their setups one at a time."
                     }
                 ))
                 .color(p.muted),
@@ -833,9 +870,10 @@ impl App {
                              from raw.githubusercontent.com, version information from \
                              api.github.com, and downloads from the publisher's releases on \
                              github.com. For the Other free apps it also contacts each app's \
-                             official source: its GitHub releases, or videolan.org for VLC (and \
-                             the mirror that site hands the download to). It sends nothing about \
-                             you or this PC, has no account and no telemetry.",
+                             official source: its GitHub releases, or the publisher's own site \
+                             (videolan.org, mozilla.org, sumatrapdfreader.org, voidtools.com, and \
+                             the mirror or CDN a site hands the download to). It sends nothing \
+                             about you or this PC, has no account and no telemetry.",
                         )
                         .wrap(),
                     );

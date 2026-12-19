@@ -34,6 +34,28 @@ pub const EMBEDDED_CATALOG: &str = include_str!("../catalog-community.json");
 pub const BANNER: &str = "These apps are made by other people. ForgeDock downloads them from \
 their official sources; Zheer Khalid doesn't develop or check their code.";
 
+/// Official icons of some of the apps, small PNGs kept in this repository
+/// (`assets/community-icons`), used only as that app's listing icon.
+pub fn embedded_icon(id: &str) -> Option<&'static [u8]> {
+    macro_rules! icons {
+        ($($name:literal),*) => {
+            match id {
+                $($name => Some(&include_bytes!(concat!("../assets/community-icons/", $name, ".png"))[..]),)*
+                _ => None,
+            }
+        };
+    }
+    icons!(
+        "firefox",
+        "sumatrapdf",
+        "7zip",
+        "qbittorrent",
+        "everything",
+        "obs-studio",
+        "powertoys"
+    )
+}
+
 /// The file a portable copy's facts are kept in, inside its folder.
 pub const PORTABLE_MANIFEST: &str = "forgedock-portable.json";
 
@@ -54,6 +76,10 @@ pub enum Install {
         /// File name pattern of the x64 portable ZIP.
         #[serde(default)]
         portable: String,
+        /// Files matching this pattern are never picked (another build
+        /// variant whose name also matches `setup`).
+        #[serde(default)]
+        exclude: String,
         /// Unattended-install switches the publisher documents; offered as
         /// "Quick install" only when not empty.
         #[serde(default)]
@@ -62,15 +88,35 @@ pub enum Install {
     Direct {
         /// The publisher's hosts; every address below must be on one of them.
         hosts: Vec<String>,
-        /// A file whose first line is the latest version.
+        /// Where the latest version is read: by default the first line of
+        /// this file; see `version_pick`.
         version_url: String,
+        /// How the version is read from `version_url`: empty for the first
+        /// line, `json:KEY` for a string in a JSON object, or
+        /// `between:PREFIX|SUFFIX` for the highest plain version found
+        /// between those two strings (a download page's links).
+        #[serde(default)]
+        version_pick: String,
         /// `{version}` is replaced by the latest version.
         #[serde(default)]
         setup_url: String,
         #[serde(default)]
         portable_url: String,
+        /// The installer's file name on disk, when the address does not end
+        /// in one (`{version}` replaced).
+        #[serde(default)]
+        setup_name: String,
         /// Appended to a file's address to get its published SHA-256.
+        #[serde(default)]
         checksum_suffix: String,
+        /// Or: a list of SHA-256 sums on the publisher's host
+        /// (`{version}` replaced), holding a line for each file.
+        #[serde(default)]
+        checksum_url: String,
+        /// The installer's name in that list, when it differs from the file
+        /// name (`{version}` replaced).
+        #[serde(default)]
+        checksum_name: String,
         #[serde(default)]
         quick_args: String,
     },
@@ -133,6 +179,17 @@ pub struct Entry {
     pub winget: String,
     #[serde(default)]
     pub detect: Detect,
+    /// The publisher's page that documents `quick_args`.
+    #[serde(default)]
+    pub quiet_doc: String,
+    /// File name pattern of the registered uninstaller when it is not an
+    /// `unins*.exe` (Firefox's `helper.exe`, SumatraPDF's own program).
+    #[serde(default)]
+    pub uninstall_exe: String,
+    /// The quiet switch of the uninstaller, as the publisher documents it
+    /// (shown for information; the uninstaller runs with its window).
+    #[serde(default)]
+    pub uninstall_quiet: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -155,7 +212,24 @@ fn safe_args(s: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '/' | '-' | '=' | '_' | '.'))
 }
 
+/// A query of plain `key=value` pairs (`?product=firefox-latest-ssl&os=win64`).
+fn plain_query(query: &str) -> bool {
+    !query.is_empty()
+        && query.len() <= 200
+        && query.split('&').all(|kv| {
+            matches!(kv.split_once('='), Some((k, v)) if !k.is_empty() && !v.is_empty())
+                && kv
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '=' | '.' | '-' | '_'))
+        })
+}
+
 fn plain_path(path: &str) -> bool {
+    // A page address may end in one `/` (`https://www.voidtools.com/downloads/`).
+    let path = path
+        .strip_suffix('/')
+        .filter(|p| !p.ends_with('/'))
+        .unwrap_or(path);
     !path.contains(['?', '#', '%', '\\'])
         && path
             .trim_start_matches('/')
@@ -230,10 +304,23 @@ impl Entry {
         if !self.detect.key.is_empty() && self.detect.key.contains(['\\', '/']) {
             return Err("bad registry key name".into());
         }
+        if !self.quiet_doc.is_empty() && net::parse_https(&self.quiet_doc).is_none() {
+            return Err("quiet_doc must be an HTTPS address".into());
+        }
+        if !self.uninstall_exe.is_empty()
+            && (!simple_exe(&self.uninstall_exe.replace('*', "x"))
+                || self.uninstall_exe.eq_ignore_ascii_case("*.exe"))
+        {
+            return Err("bad uninstall_exe".into());
+        }
+        if !safe_args(&self.uninstall_quiet) {
+            return Err("bad uninstall_quiet".into());
+        }
         match &self.install {
             Install::GithubRelease {
                 setup,
                 portable,
+                exclude,
                 quick_args,
             } => {
                 if self.repo_parts().is_none() {
@@ -242,7 +329,7 @@ impl Entry {
                 if setup.is_empty() && portable.is_empty() {
                     return Err("no file pattern".into());
                 }
-                for p in [setup, portable] {
+                for p in [setup, portable, exclude] {
                     if p.contains(['/', '\\', ':']) {
                         return Err("bad file pattern".into());
                     }
@@ -254,21 +341,53 @@ impl Entry {
             Install::Direct {
                 hosts,
                 version_url,
+                version_pick,
                 setup_url,
                 portable_url,
+                setup_name,
                 checksum_suffix,
+                checksum_url,
+                checksum_name,
                 quick_args,
             } => {
-                if hosts.is_empty() || checksum_suffix.is_empty() {
+                // Every file is vouched for by a SHA-256 the publisher
+                // publishes, or (for publishers who publish none) by their
+                // Authenticode signature, which is then required.
+                let has_sum = !checksum_suffix.is_empty() || !checksum_url.is_empty();
+                if hosts.is_empty() || (!has_sum && self.signer.trim().is_empty()) {
                     return Err("a direct source needs hosts and a checksum".into());
                 }
-                if !checksum_suffix.starts_with('.') || !safe_name(&checksum_suffix[1..]) {
+                if !checksum_suffix.is_empty()
+                    && (!checksum_suffix.starts_with('.') || !safe_name(&checksum_suffix[1..]))
+                {
                     return Err("bad checksum_suffix".into());
+                }
+                if !has_sum && !portable_url.is_empty() {
+                    return Err("a portable ZIP needs a published checksum".into());
                 }
                 if setup_url.is_empty() && portable_url.is_empty() {
                     return Err("no download address".into());
                 }
-                for url in [version_url, setup_url, portable_url] {
+                if !version_pick_ok(version_pick) {
+                    return Err("bad version_pick".into());
+                }
+                if !setup_name.is_empty()
+                    && !simple_file_name(&setup_name.replace("{version}", "1.0.0"))
+                {
+                    return Err("bad setup_name".into());
+                }
+                if setup_name.is_empty()
+                    && !setup_url.is_empty()
+                    && !simple_file_name(&last_segment(&setup_url.replace("{version}", "1.0.0")))
+                {
+                    return Err(
+                        "the setup address does not end in a file name; give setup_name".into(),
+                    );
+                }
+                if checksum_name.len() > 120 || checksum_name.contains(['\n', '\r']) {
+                    return Err("bad checksum_name".into());
+                }
+                for url in [version_url, setup_url, portable_url, checksum_url] {
                     if url.is_empty() && url != version_url {
                         continue;
                     }
@@ -321,7 +440,14 @@ impl Entry {
         };
         match net::parse_https(url) {
             Some((host, path)) => {
-                plain_path(&path) && hosts.iter().any(|h| h.eq_ignore_ascii_case(&host))
+                let (path, query) = match path.split_once('?') {
+                    Some((p, q)) => (p.to_string(), Some(q.to_string())),
+                    None => (path, None),
+                };
+                let path_ok = path == "/" && query.is_some() || plain_path(&path);
+                path_ok
+                    && query.as_deref().is_none_or(plain_query)
+                    && hosts.iter().any(|h| h.eq_ignore_ascii_case(&host))
             }
             None => false,
         }
@@ -354,7 +480,7 @@ impl Entry {
     /// The addresses ForgeDock may open in the browser for this entry.
     pub fn pages(&self) -> Vec<String> {
         let mut out = Vec::new();
-        for url in [&self.homepage, &self.source] {
+        for url in [&self.homepage, &self.source, &self.quiet_doc] {
             if !url.is_empty() {
                 out.push(url.clone());
             }
@@ -364,6 +490,16 @@ impl Entry {
             out.push(format!("https://github.com/{o}/{n}/releases/latest"));
         }
         out
+    }
+
+    /// "Open source" or "Freeware", for the badge in the list.
+    pub fn licence_badge(&self) -> &'static str {
+        let l = self.licence.trim().to_ascii_lowercase();
+        if l.is_empty() || l.starts_with("freeware") || l.starts_with("proprietary") {
+            "Freeware"
+        } else {
+            "Open source"
+        }
     }
 
     pub fn accent(&self) -> [u8; 3] {
@@ -390,6 +526,25 @@ fn simple_exe(name: &str) -> bool {
         && name.len() <= 64
         && !name.contains(['\\', '/', ':', '*', '?', '"', '<', '>', '|'])
         && !name.starts_with('.')
+}
+
+fn version_pick_ok(pick: &str) -> bool {
+    if pick.is_empty() {
+        return true;
+    }
+    if let Some(key) = pick.strip_prefix("json:") {
+        return safe_name(key);
+    }
+    if let Some(rest) = pick.strip_prefix("between:") {
+        return matches!(rest.split_once('|'), Some((a, b)) if !a.is_empty() && !b.is_empty() && rest.len() <= 120);
+    }
+    false
+}
+
+/// The last part of an address's path.
+fn last_segment(url: &str) -> String {
+    let path = url.split(['?', '#']).next().unwrap_or("");
+    path.rsplit('/').next().unwrap_or("").to_string()
 }
 
 fn winget_id_ok(id: &str) -> bool {
@@ -458,11 +613,14 @@ fn simple_file_name(name: &str) -> bool {
 
 /// The entry's files in a GitHub release.
 pub fn from_release(e: &Entry, rel: &Release) -> Latest {
-    let (setup, portable) = match &e.install {
+    let (setup, portable, exclude) = match &e.install {
         Install::GithubRelease {
-            setup, portable, ..
-        } => (setup.as_str(), portable.as_str()),
-        _ => ("", ""),
+            setup,
+            portable,
+            exclude,
+            ..
+        } => (setup.as_str(), portable.as_str(), exclude.as_str()),
+        _ => ("", "", ""),
     };
     let pick = |pattern: &str| {
         if pattern.is_empty() {
@@ -470,6 +628,7 @@ pub fn from_release(e: &Entry, rel: &Release) -> Latest {
         }
         rel.assets
             .iter()
+            .filter(|a| exclude.is_empty() || !glob_match(exclude, &a.name))
             .find(|a| glob_match(pattern, &a.name))
             .map(|a| FileInfo {
                 name: a.name.clone(),
@@ -516,12 +675,49 @@ pub fn parse_version_file(text: &str) -> Option<(String, String)> {
     Some((version, rest.join("\n")))
 }
 
-/// `<hex>  <file name>` (or a bare hex): the checksum of `file`.
+/// The version in a publisher's version source, read as `pick` says (see
+/// `Install::Direct::version_pick`).
+pub fn pick_version(text: &str, pick: &str) -> Option<String> {
+    if pick.is_empty() {
+        return parse_version_file(text).map(|(v, _)| v);
+    }
+    if let Some(key) = pick.strip_prefix("json:") {
+        let v: serde_json::Value = serde_json::from_str(text).ok()?;
+        let s = v.get(key)?.as_str()?.trim().to_string();
+        return plausible_version(&s).then_some(s);
+    }
+    let (prefix, suffix) = pick.strip_prefix("between:")?.split_once('|')?;
+    let mut best: Option<String> = None;
+    let mut rest = text;
+    while let Some(i) = rest.find(prefix) {
+        rest = &rest[i + prefix.len()..];
+        let Some(end) = rest.find(suffix) else { break };
+        let v = &rest[..end];
+        // Only plain stable versions: digits and dots (no "1.5.0.1424b").
+        let plain = !v.is_empty()
+            && v.len() <= 32
+            && v.starts_with(|c: char| c.is_ascii_digit())
+            && v.chars().all(|c| c.is_ascii_digit() || c == '.');
+        if plain
+            && best
+                .as_deref()
+                .is_none_or(|b| crate::version::is_newer(v, b))
+        {
+            best = Some(v.to_string());
+        }
+    }
+    best
+}
+
+/// `<hex>  <file name>` (or a bare hex): the checksum of `file`. The name
+/// may contain spaces (`win64/en-US/Firefox Setup 1.0.exe`).
 pub fn parse_checksum(text: &str, file: &str) -> Option<String> {
     for line in text.lines() {
-        let mut parts = line.split_whitespace();
-        let Some(hash) = parts.next() else { continue };
-        let named = parts.next().map(|n| n.trim_start_matches('*'));
+        let line = line.trim();
+        let (hash, named) = match line.split_once(char::is_whitespace) {
+            Some((h, rest)) => (h, Some(rest.trim().trim_start_matches('*'))),
+            None => (line, None),
+        };
         let hex_ok = hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit());
         if hex_ok && named.is_none_or(|n| n.eq_ignore_ascii_case(file)) {
             return Some(hash.to_ascii_lowercase());
@@ -547,21 +743,38 @@ pub fn fetch_latest(http: &dyn Http, e: &Entry) -> Result<Latest, ApiError> {
         }
         Install::Direct {
             version_url,
+            version_pick,
             setup_url,
             portable_url,
+            setup_name,
             checksum_suffix,
+            checksum_url,
+            checksum_name,
             ..
         } => {
             let official = |u: &str| e.on_official_host(u);
-            let resp = net::get_with(http, version_url, &[], 64 << 10, &official)
-                .map_err(net_to_api)?;
+            let resp =
+                net::get_with(http, version_url, &[], 1 << 20, &official).map_err(net_to_api)?;
             if resp.status != 200 {
                 return Err(ApiError::Http(resp.status));
             }
             let text = String::from_utf8_lossy(&resp.body);
-            let (version, notes) = parse_version_file(&text)
+            let version = pick_version(&text, version_pick)
                 .ok_or_else(|| ApiError::BadAnswer("no version in the version file".into()))?;
-            let file = |template: &str| -> Option<FileInfo> {
+            let notes = if version_pick.is_empty() {
+                parse_version_file(&text)
+                    .map(|(_, n)| n)
+                    .unwrap_or_default()
+            } else {
+                String::new()
+            };
+            // A published list of sums is fetched once for both files.
+            let sums: Option<String> = (!checksum_url.is_empty())
+                .then(|| checksum_url.replace("{version}", &version))
+                .and_then(|u| net::get_with(http, &u, &[], 1 << 20, &official).ok())
+                .filter(|r| r.status == 200)
+                .map(|r| String::from_utf8_lossy(&r.body).to_string());
+            let file = |template: &str, local_name: &str| -> Option<FileInfo> {
                 if template.is_empty() {
                     return None;
                 }
@@ -569,22 +782,48 @@ pub fn fetch_latest(http: &dyn Http, e: &Entry) -> Result<Latest, ApiError> {
                 if !official(&url) {
                     return None;
                 }
-                let name = url.rsplit('/').next().unwrap_or("").to_string();
+                let name = if local_name.is_empty() {
+                    last_segment(&url)
+                } else {
+                    local_name.replace("{version}", &version)
+                };
                 if !simple_file_name(&name) {
                     return None;
                 }
                 // The checksum must come from the official host itself.
-                let sum_url = format!("{url}{checksum_suffix}");
-                let sha256 = net::get_with(http, &sum_url, &[], 16 << 10, &official)
-                    .ok()
-                    .filter(|r| r.status == 200)
-                    .and_then(|r| parse_checksum(&String::from_utf8_lossy(&r.body), &name));
+                let (sha256, sum_url) = if !checksum_url.is_empty() {
+                    // The installer may be listed under another name.
+                    let listed = if template == setup_url && !checksum_name.is_empty() {
+                        checksum_name.replace("{version}", &version)
+                    } else {
+                        name.clone()
+                    };
+                    (
+                        sums.as_deref().and_then(|t| parse_checksum(t, &listed)),
+                        checksum_url.replace("{version}", &version),
+                    )
+                } else if !checksum_suffix.is_empty() {
+                    let sum_url = format!("{url}{checksum_suffix}");
+                    let sha = net::get_with(http, &sum_url, &[], 16 << 10, &official)
+                        .ok()
+                        .filter(|r| r.status == 200)
+                        .and_then(|r| parse_checksum(&String::from_utf8_lossy(&r.body), &name));
+                    (sha, sum_url)
+                } else {
+                    (None, String::new())
+                };
                 let size = net::head_length(http, &url, &official, &any_https)
                     .ok()
                     .flatten();
-                let from = net::parse_https(&sum_url).map(|(h, _)| h).unwrap_or_default();
+                let from = net::parse_https(&sum_url)
+                    .map(|(h, _)| h)
+                    .unwrap_or_default();
                 Some(FileInfo {
-                    checksum_from: if sha256.is_some() { from } else { String::new() },
+                    checksum_from: if sha256.is_some() {
+                        from
+                    } else {
+                        String::new()
+                    },
                     name,
                     url,
                     size,
@@ -597,8 +836,8 @@ pub fn fetch_latest(http: &dyn Http, e: &Entry) -> Result<Latest, ApiError> {
                 } else {
                     e.homepage.clone()
                 },
-                setup: file(setup_url),
-                portable: file(portable_url),
+                setup: file(setup_url, setup_name),
+                portable: file(portable_url, ""),
                 version,
                 published: String::new(),
                 notes,
@@ -660,8 +899,16 @@ pub fn download(
             let (owner, name) = (owner.to_string(), name.to_string());
             Box::new(move |u| net::is_release_asset_url_of(u, &owner, Some(&name)))
         }
-        Install::Direct { .. } => {
-            if file.sha256.is_none() {
+        Install::Direct {
+            checksum_suffix,
+            checksum_url,
+            ..
+        } => {
+            let publishes_sums = !checksum_suffix.is_empty() || !checksum_url.is_empty();
+            // A publisher that publishes no checksum must sign its installer;
+            // the signature is then checked before anything runs.
+            let signed_instead = !publishes_sums && !e.signer.trim().is_empty() && !file.is_zip();
+            if file.sha256.is_none() && !signed_instead {
                 return Err(
                     "The publisher's checksum for this file could not be loaded, so it is not \
                      downloaded. Press Refresh and try again."
@@ -673,12 +920,14 @@ pub fn download(
         _ => return Err("This app has no download ForgeDock can fetch.".into()),
     };
     let redirect_ok: Box<dyn Fn(&str) -> bool> = match &e.install {
-        Install::GithubRelease { .. } => Box::new(|u| {
-            net::is_github_download_host(u) || first_ok(u)
-        }),
+        Install::GithubRelease { .. } => {
+            Box::new(|u| net::is_github_download_host(u) || first_ok(u))
+        }
         // Publishers' download hosts hand over to mirrors; the SHA-256 from
-        // the official host is what vouches for the file.
-        _ => Box::new(any_https),
+        // the official host is what vouches for the file. Without one, every
+        // hop must stay on the publisher's own hosts.
+        _ if file.sha256.is_some() => Box::new(any_https),
+        _ => Box::new(|u| e.on_official_host(u)),
     };
     let dest = dir.join(&file.name);
     let cap = file
@@ -850,12 +1099,13 @@ pub fn extract_portable(
             let Some(rel) = entry.enclosed_name() else {
                 return Err(format!(
                     "The ZIP holds a file that would land outside its folder ({}). Nothing was kept.",
-                    entry.name()
+                    entry.name().map(|n| n.to_string()).unwrap_or_default()
                 ));
             };
             let out = staging.join(rel);
             if entry.is_dir() {
-                std::fs::create_dir_all(&out).map_err(|err| io("Could not create a folder", err))?;
+                std::fs::create_dir_all(&out)
+                    .map_err(|err| io("Could not create a folder", err))?;
                 continue;
             }
             total = total.saturating_add(entry.size());
@@ -923,7 +1173,11 @@ fn find_exe(dir: &Path, exe: &str, depth: usize) -> Option<PathBuf> {
                 let path = entry.path();
                 if path.is_dir() {
                     next.push(path);
-                } else if entry.file_name().to_string_lossy().eq_ignore_ascii_case(exe) {
+                } else if entry
+                    .file_name()
+                    .to_string_lossy()
+                    .eq_ignore_ascii_case(exe)
+                {
                     return Some(path);
                 }
             }
@@ -1056,7 +1310,11 @@ pub fn find(entries: &[RegEntry], d: &Detect) -> Option<Found> {
         .or_else(|| entries.iter().find(|r| matches(r, d)))?;
     Some(Found {
         version: entry.display_version.trim().to_string(),
-        location: entry.install_location.trim().trim_end_matches('\\').to_string(),
+        location: entry
+            .install_location
+            .trim()
+            .trim_end_matches('\\')
+            .to_string(),
         uninstall_string: entry.uninstall_string.clone(),
         display_icon: entry.display_icon.clone(),
         per_user: entry.per_user,
@@ -1068,22 +1326,29 @@ fn guid_ok(g: &str) -> bool {
     g.len() == 38
         && g.starts_with('{')
         && g.ends_with('}')
-        && g[1..37]
-            .chars()
-            .enumerate()
-            .all(|(i, c)| if [8, 13, 18, 23].contains(&i) { c == '-' } else { c.is_ascii_hexdigit() })
+        && g[1..37].chars().enumerate().all(|(i, c)| {
+            if [8, 13, 18, 23].contains(&i) {
+                c == '-'
+            } else {
+                c.is_ascii_hexdigit()
+            }
+        })
 }
 
 /// The command that starts an app's own registered uninstaller:
 /// Windows Installer for an MSI product code, otherwise an `unins*.exe` /
 /// `uninstall*.exe` program given by its full path.
-pub fn uninstall_launch(found: &Found) -> Result<Launch, String> {
+pub fn uninstall_launch(e: &Entry, found: &Found) -> Result<Launch, String> {
     let cmd = found.uninstall_string.trim();
     if cmd.is_empty() {
         return Err("No uninstaller is registered for this app.".into());
     }
     let lower = cmd.to_ascii_lowercase();
-    let first = lower.split_whitespace().next().unwrap_or("").trim_matches('"');
+    let first = lower
+        .split_whitespace()
+        .next()
+        .unwrap_or("")
+        .trim_matches('"');
     if first == "msiexec.exe" || first == "msiexec" || first.ends_with("\\msiexec.exe") {
         let guid = cmd
             .find('{')
@@ -1103,7 +1368,8 @@ pub fn uninstall_launch(found: &Found) -> Result<Launch, String> {
         .and_then(|f| f.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
-    if !path.is_absolute() || !file.ends_with(".exe") || !file.starts_with("unins") {
+    let known = !e.uninstall_exe.is_empty() && glob_match(&e.uninstall_exe, &file);
+    if !path.is_absolute() || !file.ends_with(".exe") || !(file.starts_with("unins") || known) {
         return Err(format!(
             "The registered uninstaller is not the expected one: {program}"
         ));
@@ -1118,7 +1384,14 @@ pub fn uninstall_launch(found: &Found) -> Result<Launch, String> {
 fn icon_path(display_icon: &str) -> Option<PathBuf> {
     let t = display_icon.trim();
     let t = match t.rsplit_once(',') {
-        Some((p, n)) if n.trim().trim_start_matches('-').chars().all(|c| c.is_ascii_digit()) => p,
+        Some((p, n))
+            if n.trim()
+                .trim_start_matches('-')
+                .chars()
+                .all(|c| c.is_ascii_digit()) =>
+        {
+            p
+        }
         _ => t,
     };
     let t = t.trim().trim_matches('"');
@@ -1155,8 +1428,7 @@ pub fn open_launch(
         }
         if let Some(p) = app_path {
             let p = PathBuf::from(p.trim().trim_matches('"'));
-            if p
-                .file_name()
+            if p.file_name()
                 .is_some_and(|f| f.to_string_lossy().eq_ignore_ascii_case(&e.exe))
             {
                 candidates.push(p);
@@ -1207,12 +1479,23 @@ mod tests {
             "photocraft",
             "wordcraft",
             "gridcraft",
+            "firefox",
+            "sumatrapdf",
+            "7zip",
+            "qbittorrent",
+            "everything",
+            "obs-studio",
+            "powertoys",
         ] {
             assert!(ids.contains(&id), "{id}");
         }
         for e in &cat.apps {
             assert!(!e.author.is_empty() && !e.licence.is_empty(), "{}", e.id);
-            assert!(!e.description.is_empty() && !e.category.is_empty(), "{}", e.id);
+            assert!(
+                !e.description.is_empty() && !e.category.is_empty(),
+                "{}",
+                e.id
+            );
             assert!(!e.exe.is_empty(), "{}", e.id);
             assert!(!e.detect.display_name.is_empty(), "{}", e.id);
             assert!(!e.pages().is_empty(), "{}", e.id);
@@ -1226,8 +1509,225 @@ mod tests {
         assert!(cat.get("mpc-hc").unwrap().icon.is_empty());
         assert_eq!(
             cat.categories(),
-            vec!["Graphics", "Internet", "Media", "Office"]
+            vec!["Graphics", "Internet", "Media", "Office", "Utilities"]
         );
+    }
+
+    /// The seven apps added in 1.4.0: where they come from, how they are
+    /// checked, their documented quiet switch, and how they are found.
+    #[test]
+    fn new_free_apps_are_complete_and_strict() {
+        let cat = Catalog::embedded();
+        let get = |id: &str| cat.get(id).unwrap().clone();
+        for id in [
+            "firefox",
+            "sumatrapdf",
+            "7zip",
+            "qbittorrent",
+            "everything",
+            "obs-studio",
+            "powertoys",
+        ] {
+            let e = get(id);
+            assert!(embedded_icon(id).is_some(), "{id}: bundled icon");
+            let img = image::load_from_memory(embedded_icon(id).unwrap()).unwrap();
+            assert!(
+                img.width() <= 128 && img.height() <= 128,
+                "{id}: icon at most 128 px"
+            );
+            assert!(!e.winget.is_empty(), "{id}");
+            // A quiet switch is listed only with the publisher's page that documents it.
+            assert_eq!(e.quick_args().is_empty(), e.quiet_doc.is_empty(), "{id}");
+            if !e.quiet_doc.is_empty() {
+                assert!(net::parse_https(&e.quiet_doc).is_some(), "{id}");
+            }
+            // Everything is downloaded with a published SHA-256 or a required signer.
+            let has_sum = match &e.install {
+                Install::GithubRelease { .. } => true,
+                Install::Direct {
+                    checksum_url,
+                    checksum_suffix,
+                    ..
+                } => !checksum_url.is_empty() || !checksum_suffix.is_empty(),
+                _ => false,
+            };
+            assert!(has_sum || !e.signer.is_empty(), "{id}: checksum or signer");
+        }
+        assert_eq!(get("firefox").quick_args(), "/S");
+        assert_eq!(get("7zip").quick_args(), "/S");
+        assert_eq!(get("everything").quick_args(), "/S");
+        assert_eq!(get("sumatrapdf").quick_args(), "-install -silent");
+        assert_eq!(get("powertoys").quick_args(), "/quiet");
+        // No publisher documentation of a quiet switch: their setup opens.
+        assert_eq!(get("obs-studio").quick_args(), "");
+        assert_eq!(get("qbittorrent").quick_args(), "");
+        assert_eq!(get("everything").licence_badge(), "Freeware");
+        for id in [
+            "firefox",
+            "sumatrapdf",
+            "7zip",
+            "qbittorrent",
+            "obs-studio",
+            "powertoys",
+        ] {
+            assert_eq!(get(id).licence_badge(), "Open source", "{id}");
+        }
+        assert_eq!(get("firefox").signer, "Mozilla Corporation");
+        assert_eq!(get("powertoys").signer, "Microsoft Corporation");
+        // Firefox: the official latest-ssl address with its query is accepted,
+        // a look-alike host or an odd query is not.
+        let ff = get("firefox");
+        assert!(ff.on_official_host(
+            "https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=en-US"
+        ));
+        assert!(!ff.on_official_host(
+            "https://download.mozilla.org.evil.example/?product=firefox-latest-ssl"
+        ));
+        assert!(!ff.on_official_host("https://download.mozilla.org/?product=x&next=https://evil"));
+        assert!(!ff.on_official_host("https://download.mozilla.org/x?a=%2e%2e"));
+        assert_eq!(ff.source_label(), "download.mozilla.org");
+        // The documentation link can be opened from the app's page.
+        assert!(ff.pages().contains(&ff.quiet_doc));
+    }
+
+    #[test]
+    fn versions_from_publishers_pages() {
+        let json = r#"{"FIREFOX_NIGHTLY":"164.0a1","LATEST_FIREFOX_VERSION":"162.0.1"}"#;
+        assert_eq!(
+            pick_version(json, "json:LATEST_FIREFOX_VERSION").as_deref(),
+            Some("162.0.1")
+        );
+        assert_eq!(pick_version(json, "json:MISSING"), None);
+        let page = r#"<a href="/Everything-1.4.1.1032.x86-Setup.exe">x86</a>
+            <a href="/Everything-1.4.1.1032.x64-Setup.exe">x64</a>
+            <a href="/Everything-1.5.0.1424b.x64-Setup.exe">beta</a>
+            <a href="/Everything-1.4.1.1030.x64-Setup.exe">old</a>"#;
+        assert_eq!(
+            pick_version(page, "between:Everything-|.x64-Setup.exe").as_deref(),
+            Some("1.4.1.1032"),
+            "the highest plain version; the 1.5 beta is skipped"
+        );
+        let sumatra = r#"<a href="/dl/rel/3.6.1/SumatraPDF-3.6.1-64-install.exe">"#;
+        assert_eq!(
+            pick_version(sumatra, "between:SumatraPDF-|-64-install.exe").as_deref(),
+            Some("3.6.1")
+        );
+        assert_eq!(
+            pick_version("<html></html>", "between:SumatraPDF-|-64-install.exe"),
+            None
+        );
+        // Sums with spaces in names (Mozilla) and with a star (voidtools).
+        let h = "bddeb1a597f3019cb8229393c81b87e9e912f1a9b1ddd2989468ba7ed46bb4a9";
+        let sums = format!("{h}  win64/en-US/Firefox Setup 162.0.1.exe\n{}  win64/en-US/Firefox Setup 162.0.1.msi\n", "0".repeat(64));
+        assert_eq!(
+            parse_checksum(&sums, "win64/en-US/Firefox Setup 162.0.1.exe").as_deref(),
+            Some(h)
+        );
+        let vt = format!(
+            "{h} *Everything-1.4.1.1032.x64-Setup.exe\n#x64:\n{} *Everything.exe\n",
+            "1".repeat(64)
+        );
+        assert_eq!(
+            parse_checksum(&vt, "Everything-1.4.1.1032.x64-Setup.exe").as_deref(),
+            Some(h)
+        );
+        assert_eq!(parse_checksum(&vt, "Everything-1.4.1.1032.x64.zip"), None);
+    }
+
+    #[test]
+    fn excluded_variants_are_never_picked() {
+        let cat = Catalog::embedded();
+        let qbt = cat.get("qbittorrent").unwrap();
+        let asset = |name: &str| github::Asset {
+            name: name.into(),
+            size: 1,
+            url: format!(
+                "https://github.com/qbittorrent/qBittorrent/releases/download/release-5.3.1/{name}"
+            ),
+            sha256: Some("a".repeat(64)),
+        };
+        let rel = Release {
+            tag: "release-5.3.1".into(),
+            published: String::new(),
+            notes: String::new(),
+            page: String::new(),
+            assets: vec![
+                asset("qbittorrent_5.3.1_lt12_x64_setup.exe"),
+                asset("qbittorrent_5.3.1_lt12_x64_setup.exe.asc"),
+                asset("qbittorrent_5.3.1_x64_setup.exe"),
+            ],
+        };
+        let l = from_release(qbt, &rel);
+        assert_eq!(l.version, "5.3.1");
+        assert_eq!(l.setup.unwrap().name, "qbittorrent_5.3.1_x64_setup.exe");
+    }
+
+    #[test]
+    fn known_uninstallers_of_the_new_apps() {
+        let cat = Catalog::embedded();
+        let found = |cmd: &str| Found {
+            version: "1".into(),
+            location: String::new(),
+            uninstall_string: cmd.into(),
+            display_icon: String::new(),
+            per_user: true,
+            portable: None,
+        };
+        let ff = cat.get("firefox").unwrap();
+        let l = uninstall_launch(
+            ff,
+            &found("\"C:\\Program Files\\Mozilla Firefox\\uninstall\\helper.exe\""),
+        )
+        .unwrap();
+        assert!(l.file.ends_with("helper.exe"));
+        let su = cat.get("sumatrapdf").unwrap();
+        let l = uninstall_launch(
+            su,
+            &found("\"C:\\Users\\A\\AppData\\Local\\SumatraPDF\\SumatraPDF.exe\" -uninstall"),
+        )
+        .unwrap();
+        assert_eq!(l.params, "-uninstall");
+        let pt = cat.get("powertoys").unwrap();
+        assert!(uninstall_launch(pt, &found("\"C:\\Users\\A\\AppData\\Local\\Package Cache\\{X}\\PowerToysUserSetup-0.102.3290.0-x64.exe\"  /uninstall")).is_ok());
+        // Another app's program is still refused, and helper.exe only for Firefox.
+        assert!(uninstall_launch(su, &found("\"C:\\x\\helper.exe\"")).is_err());
+        assert!(uninstall_launch(ff, &found("\"C:\\Windows\\System32\\cmd.exe\" /c x")).is_err());
+        // The new apps are found by their uninstall entries.
+        let reg = |key: &str, name: &str, publisher: &str| RegEntry {
+            key_name: key.into(),
+            display_name: name.into(),
+            display_version: "1".into(),
+            publisher: publisher.into(),
+            ..Default::default()
+        };
+        assert!(matches(
+            &reg("Mozilla Firefox", "Mozilla Firefox (x64 en-US)", "Mozilla"),
+            &ff.detect
+        ));
+        assert!(matches(
+            &reg(
+                "Mozilla Firefox 162.0.1 (x64 en-US)",
+                "Mozilla Firefox (x64 en-US)",
+                "Mozilla"
+            ),
+            &ff.detect
+        ));
+        assert!(matches(
+            &reg("{GUID}", "PowerToys (Preview) x64", "Microsoft Corporation"),
+            &pt.detect
+        ));
+        assert!(!matches(
+            &reg("{GUID}", "PowerToys (Preview) x64", "Someone"),
+            &pt.detect
+        ));
+        assert!(matches(
+            &reg("7-Zip", "7-Zip 26.06 (x64)", "Igor Pavlov"),
+            &cat.get("7zip").unwrap().detect
+        ));
+        assert!(matches(
+            &reg("OBS Studio", "OBS Studio", "OBS Project"),
+            &cat.get("obs-studio").unwrap().detect
+        ));
     }
 
     fn entry(json: &str) -> Result<Catalog, String> {
@@ -1273,7 +1773,10 @@ mod tests {
         assert!(parse_version_file("").is_none());
         let h = "d711e1e1fe52052748c39080c7dce63f6b7e4c315efedf1774a3f1957b782ff3";
         assert_eq!(
-            parse_checksum(&format!("{h}  vlc-3.0.24-win64.exe\n"), "vlc-3.0.24-win64.exe"),
+            parse_checksum(
+                &format!("{h}  vlc-3.0.24-win64.exe\n"),
+                "vlc-3.0.24-win64.exe"
+            ),
             Some(h.to_string())
         );
         assert_eq!(
@@ -1301,15 +1804,26 @@ mod tests {
         let vlc = &cat.get("vlc").unwrap().detect;
         let mpc = &cat.get("mpc-hc").unwrap().detect;
         let photo = &cat.get("photocraft").unwrap().detect;
-        assert!(matches(&reg("VLC media player", "VLC media player", "VideoLAN", ""), vlc));
+        assert!(matches(
+            &reg("VLC media player", "VLC media player", "VideoLAN", ""),
+            vlc
+        ));
         // Same name, someone else's package: not VLC.
-        assert!(!matches(&reg("{X}", "VLC media player", "Somebody", ""), vlc));
+        assert!(!matches(
+            &reg("{X}", "VLC media player", "Somebody", ""),
+            vlc
+        ));
         assert!(matches(
             &reg("{OTHER}_is1", "MPC-HC 2.8.5 (64-bit)", "MPC-HC Team", ""),
             mpc
         ));
         assert!(matches(
-            &reg("{2acbf1fa-f5c3-4b19-a774-b22a31f231b9}_is1", "Renamed", "", ""),
+            &reg(
+                "{2acbf1fa-f5c3-4b19-a774-b22a31f231b9}_is1",
+                "Renamed",
+                "",
+                ""
+            ),
             mpc
         ));
         assert!(!matches(&reg("{Y}", "MPC-HCX", "MPC-HC Team", ""), mpc));
@@ -1317,7 +1831,10 @@ mod tests {
             &reg("{GUID}", "PhotoCraft", "Learning Machines LLC", ""),
             photo
         ));
-        assert!(!matches(&reg("{GUID}", "PhotoCraft Pro", "Other Corp", ""), photo));
+        assert!(!matches(
+            &reg("{GUID}", "PhotoCraft Pro", "Other Corp", ""),
+            photo
+        ));
         let found = find(
             &[reg("{GUID}", "PhotoCraft", "Learning Machines LLC", "")],
             photo,
@@ -1328,6 +1845,8 @@ mod tests {
 
     #[test]
     fn uninstallers() {
+        let cat = Catalog::embedded();
+        let vlc = cat.get("vlc").unwrap();
         let mut f = Found {
             version: "1".into(),
             location: String::new(),
@@ -1336,22 +1855,25 @@ mod tests {
             per_user: true,
             portable: None,
         };
-        let l = uninstall_launch(&f).unwrap();
-        assert!(l.file.to_ascii_lowercase().ends_with("\\system32\\msiexec.exe"));
+        let l = uninstall_launch(vlc, &f).unwrap();
+        assert!(l
+            .file
+            .to_ascii_lowercase()
+            .ends_with("\\system32\\msiexec.exe"));
         assert_eq!(l.params, "/x {D9660F32-2D0A-4ABE-B73D-17BE25F1542C}");
         // An MSI "repair" entry still uninstalls, never runs anything else.
         f.uninstall_string = "MsiExec.exe /I{D9660F32-2D0A-4ABE-B73D-17BE25F1542C}".into();
         assert_eq!(
-            uninstall_launch(&f).unwrap().params,
+            uninstall_launch(vlc, &f).unwrap().params,
             "/x {D9660F32-2D0A-4ABE-B73D-17BE25F1542C}"
         );
         f.uninstall_string = "\"C:\\Program Files\\VideoLAN\\VLC\\uninstall.exe\"".into();
         assert_eq!(
-            uninstall_launch(&f).unwrap().file,
+            uninstall_launch(vlc, &f).unwrap().file,
             "C:\\Program Files\\VideoLAN\\VLC\\uninstall.exe"
         );
         f.uninstall_string = "\"C:\\Program Files\\MPC-HC\\unins000.exe\"".into();
-        assert!(uninstall_launch(&f).is_ok());
+        assert!(uninstall_launch(vlc, &f).is_ok());
         for bad in [
             "",
             "cmd.exe /c del x",
@@ -1363,10 +1885,13 @@ mod tests {
             "rundll32.exe x.dll,Uninstall",
         ] {
             f.uninstall_string = bad.into();
-            let r = uninstall_launch(&f);
+            let r = uninstall_launch(vlc, &f);
             // The one with a trailing "&calc" still yields only "/x {GUID}".
             if let Ok(l) = &r {
-                assert!(l.params.starts_with("/x {") && l.params.len() == 41, "{bad}");
+                assert!(
+                    l.params.starts_with("/x {") && l.params.len() == 41,
+                    "{bad}"
+                );
             } else {
                 assert!(r.is_err(), "{bad}");
             }
@@ -1397,8 +1922,11 @@ mod tests {
             display_icon: "C:\\Windows\\Installer\\{GUID}\\PhotocraftIcon.exe".into(),
             ..found.clone()
         };
-        let only_app_path =
-            |p: &Path| p == Path::new("C:\\Users\\A\\AppData\\Local\\Programs\\ArtCraft\\PhotoCraft\\photocraft.exe");
+        let only_app_path = |p: &Path| {
+            p == Path::new(
+                "C:\\Users\\A\\AppData\\Local\\Programs\\ArtCraft\\PhotoCraft\\photocraft.exe",
+            )
+        };
         assert_eq!(
             open_launch(
                 photo,
@@ -1431,7 +1959,10 @@ mod tests {
         let exe = Path::new("C:\\Temp\\dl\\MPC-HC.2.8.5.x64.exe");
         let l = installer_launch(mpc, exe, false).unwrap();
         assert_eq!(l.params, "", "the publisher's installer runs normally");
-        assert!(installer_launch(mpc, exe, true).is_err(), "no documented quick install");
+        assert!(
+            installer_launch(mpc, exe, true).is_err(),
+            "no documented quick install"
+        );
         let vlc = cat.get("vlc").unwrap();
         let v = Path::new("C:\\Temp\\dl\\vlc-3.0.24-win64.exe");
         assert_eq!(installer_launch(vlc, v, true).unwrap().params, "/L=1033 /S");

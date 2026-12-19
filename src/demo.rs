@@ -53,7 +53,7 @@ pub fn registry() -> Vec<RegEntry> {
         entry("KeepForge", "1.0.0", true),
         entry("WireForge", "1.0.0", true),
         entry("TwinForge", "1.0.0", true),
-        // Two of the other free apps: VLC one version behind, MPC-HC current.
+        // Three of the other free apps: VLC and 7-Zip one version behind, MPC-HC current.
         RegEntry {
             key_name: "VLC media player".into(),
             display_name: "VLC media player".into(),
@@ -73,6 +73,16 @@ pub fn registry() -> Vec<RegEntry> {
             per_user: false,
             publisher: "MPC-HC Team".into(),
             display_icon: "C:\\Program Files\\MPC-HC\\mpc-hc64.exe".into(),
+        },
+        RegEntry {
+            key_name: "7-Zip".into(),
+            display_name: "7-Zip 26.05 (x64)".into(),
+            display_version: "26.05".into(),
+            install_location: "C:\\Program Files\\7-Zip\\".into(),
+            uninstall_string: "\"C:\\Program Files\\7-Zip\\Uninstall.exe\"".into(),
+            per_user: false,
+            publisher: "Igor Pavlov".into(),
+            display_icon: "C:\\Program Files\\7-Zip\\7zFM.exe".into(),
         },
     ]
 }
@@ -106,16 +116,26 @@ mod tests {
     fn demo_data_covers_every_other_free_app() {
         let cat = crate::community::Catalog::embedded();
         let latest = community_latest();
+        let reg = registry();
         for e in &cat.apps {
             let l = latest.get(&e.id).expect("recorded release");
             assert!(crate::version::parse(&l.version).len() >= 2, "{}", e.id);
             let setup = l.setup.as_ref().expect("installer");
-            assert!(setup.sha256.is_some() && setup.size.is_some(), "{}", e.id);
-            assert!(l.portable.is_some(), "{}", e.id);
+            // A published SHA-256, or (SumatraPDF) a required signature.
+            assert!(setup.sha256.is_some() || !e.signer.is_empty(), "{}", e.id);
+            assert!(setup.size.is_some(), "{}", e.id);
         }
-        let reg = registry();
+        // 7-Zip is one version behind in the demo.
+        let seven = crate::community::find(&reg, &cat.get("7zip").unwrap().detect).unwrap();
+        assert!(crate::version::is_newer(
+            &latest["7zip"].version,
+            &seven.version
+        ));
         let vlc = crate::community::find(&reg, &cat.get("vlc").unwrap().detect).unwrap();
-        assert!(crate::version::is_newer(&latest["vlc"].version, &vlc.version));
+        assert!(crate::version::is_newer(
+            &latest["vlc"].version,
+            &vlc.version
+        ));
         assert!(crate::community::find(&reg, &cat.get("mpc-hc").unwrap().detect).is_some());
         assert!(crate::community::find(&reg, &cat.get("photocraft").unwrap().detect).is_none());
     }

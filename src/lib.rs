@@ -3,12 +3,14 @@
 //! The library holds everything; `main.rs` is a thin launcher.
 
 pub mod actions;
+pub mod batch;
 pub mod catalog;
 pub mod community;
 pub mod demo;
 pub mod github;
 pub mod installed;
 pub mod net;
+pub mod queue;
 pub mod quiet;
 pub mod selfupdate;
 pub mod settings;

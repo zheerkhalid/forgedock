@@ -1,6 +1,7 @@
 //! The window.
 
 mod app;
+mod batch;
 mod community;
 mod quiet;
 mod selfupdate;

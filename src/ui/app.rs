@@ -315,6 +315,18 @@ pub struct App {
     pub(super) c_installing: HashSet<String>,
     /// A failure worth reading in full: title, text, log file.
     pub(super) failure: Option<(String, String, Option<PathBuf>)>,
+    /// Several apps at once: the queue, the ticked apps and the panel.
+    pub(super) queue: crate::queue::Shared<crate::batch::Payload>,
+    pub(super) selected: HashSet<(crate::queue::Scope, String)>,
+    pub(super) queue_open: bool,
+    pub(super) queue_announced: bool,
+    pub(super) queue_ended: usize,
+    /// An update of ForgeDock waits for the queue to finish.
+    pub(super) self_after_queue: bool,
+    /// The page of one of the other free apps.
+    pub(super) c_page: Option<String>,
+    /// Icons of the other free apps built into this version.
+    pub(super) c_icons: HashMap<String, TextureHandle>,
 }
 
 /// Starts the window.
@@ -401,6 +413,20 @@ impl App {
             }
         }
         let community = Arc::new(community::Catalog::embedded());
+        let mut c_icons = HashMap::new();
+        for e in &community.apps {
+            if let Some(image) = community::embedded_icon(&e.id).and_then(|b| decode(b, Some(128)))
+            {
+                c_icons.insert(
+                    e.id.clone(),
+                    ctx.load_texture(
+                        format!("c-icon-{}", e.id),
+                        image,
+                        egui::TextureOptions::LINEAR,
+                    ),
+                );
+            }
+        }
         let (tx, rx) = channel();
         let mut app = App {
             dirs,
@@ -468,6 +494,14 @@ impl App {
             uninstalling: HashSet::new(),
             c_installing: HashSet::new(),
             failure: None,
+            queue: Arc::new(std::sync::Mutex::new(crate::queue::Queue::default())),
+            selected: HashSet::new(),
+            queue_open: true,
+            queue_announced: true,
+            queue_ended: 0,
+            self_after_queue: false,
+            c_page: None,
+            c_icons,
         };
         app.allow_community_icons();
         if app.demo {
@@ -516,6 +550,19 @@ impl App {
             }
             "installed" => self.tab = Tab::Installed,
             "community" => self.tab = Tab::Community,
+            "community-app" => {
+                self.tab = Tab::Community;
+                if self.community.get(arg).is_some() {
+                    self.c_page = Some(arg.to_string());
+                }
+            }
+            // Screenshots of installing several apps at once (demo data).
+            "select" => self.demo_selection(crate::queue::Scope::Forge),
+            "community-select" => {
+                self.tab = Tab::Community;
+                self.demo_selection(crate::queue::Scope::Other);
+            }
+            "queue" => self.demo_queue(),
             "community-install" => {
                 self.tab = Tab::Community;
                 if self.community.get(arg).is_some() {
@@ -979,6 +1026,10 @@ impl App {
         if self.jobs.contains_key(id) || self.refuse_while_self_updating() {
             return;
         }
+        // A portable ZIP is only saved; a setup waits for the queue.
+        if kind != JobKind::Portable && self.refuse_while_queue() {
+            return;
+        }
         let Some(app) = self.find_app(id) else { return };
         if self.demo {
             self.toast("Demo mode: nothing is downloaded or installed.", false);
@@ -1083,7 +1134,18 @@ impl App {
         match action {
             Action::OpenPage(id) => self.page = Some(id),
             Action::Install(id) => self.open_install_dialog(&id),
-            Action::Update(id) => self.start_job(ctx, &id, JobKind::Update),
+            Action::Update(id) => {
+                if self.queue_busy() {
+                    self.enqueue(
+                        ctx,
+                        crate::queue::Scope::Forge,
+                        &[id],
+                        crate::queue::Op::Update,
+                    );
+                } else {
+                    self.start_job(ctx, &id, JobKind::Update);
+                }
+            }
             Action::Portable(id) => self.start_job(ctx, &id, JobKind::Portable),
             Action::UpdateAll => {
                 let ids: Vec<String> = self
@@ -1091,11 +1153,19 @@ impl App {
                     .apps
                     .iter()
                     .filter(|a| self.state(a) == AppState::Update)
+                    .filter(|a| self.forge_pick(&a.id) == Some(crate::queue::Op::Update))
                     .map(|a| a.id.clone())
                     .collect();
-                for id in ids {
-                    self.start_job(ctx, &id, JobKind::Update);
+                if self.demo {
+                    self.toast("Demo mode: nothing is downloaded or installed.", false);
                 }
+                // One at a time, like any other queue.
+                self.enqueue(
+                    ctx,
+                    crate::queue::Scope::Forge,
+                    &ids,
+                    crate::queue::Op::Update,
+                );
             }
             Action::Launch(id) => {
                 if self.demo {
@@ -1183,7 +1253,7 @@ impl App {
             self.toast("Demo mode: nothing is uninstalled.", false);
             return;
         }
-        if self.refuse_while_self_updating() {
+        if self.refuse_while_self_updating() || self.refuse_while_queue() {
             return;
         }
         if self.confirm_quiet {
@@ -1236,7 +1306,7 @@ impl App {
 
     fn c_open_confirm(&mut self, id: &str, update: bool) {
         let Some(e) = self.c_entry(id) else { return };
-        if self.c_jobs.contains_key(id) {
+        if self.c_jobs.contains_key(id) || self.refuse_while_queue() {
             return;
         }
         match self.c_methods(&e).first() {
@@ -1392,6 +1462,9 @@ impl App {
     /// Runs a checked installer after the user said yes.
     pub(super) fn c_run_installer(&mut self, id: &str, path: &std::path::Path, quick: bool) {
         let Some(e) = self.c_entry(id) else { return };
+        if self.refuse_while_queue() {
+            return;
+        }
         if quick {
             self.c_install_quietly(&e, path);
             return;
@@ -1431,6 +1504,9 @@ impl App {
         let (Some(e), Some(found)) = (self.c_entry(id), self.c_found.get(id).cloned()) else {
             return;
         };
+        if self.refuse_while_queue() {
+            return;
+        }
         if found.portable.is_some() {
             let lnk = community::shortcut_path(&e);
             match community::remove_portable(&self.dirs.apps(), &e, lnk.as_deref()) {
@@ -1442,7 +1518,7 @@ impl App {
             }
             return;
         }
-        let result = community::uninstall_launch(&found)
+        let result = community::uninstall_launch(&e, &found)
             .and_then(|l| community::Runner::run(&community::ShellRunner, &l));
         match result {
             Ok(()) => self.toast(
@@ -1482,12 +1558,16 @@ impl App {
             self.self_notes = false;
             return;
         }
-        if esc && self.confirm_uninstall.is_none() && self.c_dialog.is_none() && self.page.is_some()
-        {
-            self.page = None;
+        if esc && self.confirm_uninstall.is_none() && self.c_dialog.is_none() {
+            if self.page.is_some() {
+                self.page = None;
+            } else if self.c_page.is_some() {
+                self.c_page = None;
+            }
         }
         if find {
             self.page = None;
+            self.c_page = None;
             if matches!(self.tab, Tab::Settings | Tab::About) {
                 self.tab = Tab::Discover;
             }
@@ -1618,7 +1698,7 @@ impl App {
                         ui.painter().rect_filled(line, CornerRadius::ZERO, p.border);
                         ui.add_space(8.0);
                     }
-                    let active = self.tab == tab && self.page.is_none();
+                    let active = self.tab == tab && self.page.is_none() && self.c_page.is_none();
                     let (rect, resp) =
                         ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
                     if active {
@@ -1682,6 +1762,7 @@ impl App {
                     if resp.clicked() {
                         self.tab = tab;
                         self.page = None;
+                        self.c_page = None;
                     }
                 }
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
@@ -1707,9 +1788,14 @@ impl App {
     fn header(&mut self, ui: &mut egui::Ui) {
         let p = pal(ui);
         let page = self.page.clone().and_then(|id| self.find_app(&id));
+        let c_page = self
+            .c_page
+            .clone()
+            .filter(|_| self.tab == Tab::Community)
+            .and_then(|id| self.c_entry(&id));
         widgets::row(ui, 40.0, |ui| {
-            match &page {
-                Some(app) => {
+            match (&page, &c_page) {
+                (Some(app), _) => {
                     if widgets::ghost_button(ui, &Icon::BACK.with("Back")).clicked() {
                         self.page = None;
                     }
@@ -1718,7 +1804,16 @@ impl App {
                         RichText::new(format!("{}  /  {}", app.category, app.name)).color(p.muted),
                     );
                 }
-                None => {
+                (None, Some(e)) => {
+                    if widgets::ghost_button(ui, &Icon::BACK.with("Back")).clicked() {
+                        self.c_page = None;
+                    }
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new(format!("Other free apps  /  {}", e.name)).color(p.muted),
+                    );
+                }
+                (None, None) => {
                     let title = match self.tab {
                         Tab::Discover => "Discover",
                         Tab::Installed => "Installed",
@@ -1740,6 +1835,7 @@ impl App {
                     self.pending.push(Action::Refresh);
                 }
                 let searchable = page.is_none()
+                    && c_page.is_none()
                     && matches!(
                         self.tab,
                         Tab::Discover | Tab::Installed | Tab::Updates | Tab::Community
@@ -1998,6 +2094,7 @@ impl eframe::App for App {
         if !self.demo {
             self.self_tick(ctx);
         }
+        self.queue_tick(ctx);
 
         // Installers and uninstallers run outside ForgeDock: look again now and then.
         if !self.demo && self.shot.is_none() {
@@ -2017,6 +2114,7 @@ impl eframe::App for App {
         }
 
         self.rail(ctx);
+        self.queue_panel(ctx);
         let p = pal_ctx(ctx);
         egui::CentralPanel::default()
             .frame(
@@ -2032,7 +2130,12 @@ impl eframe::App for App {
                         Tab::Discover => self.discover_ui(ui),
                         Tab::Installed => self.installed_ui(ui),
                         Tab::Updates => self.updates_ui(ui),
-                        Tab::Community => self.community_ui(ui),
+                        Tab::Community => {
+                            match self.c_page.clone().and_then(|id| self.c_entry(&id)) {
+                                Some(e) => self.c_app_page(ui, &e),
+                                None => self.community_ui(ui),
+                            }
+                        }
                         Tab::Settings => self.settings_ui(ui),
                         Tab::About => self.about_ui(ui),
                     },
@@ -2072,6 +2175,9 @@ impl eframe::App for App {
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         for job in self.jobs.values().chain(self.c_jobs.values()) {
             job.cancel.store(true, Ordering::Relaxed);
+        }
+        if let Ok(q) = self.queue.lock() {
+            q.stop.store(true, Ordering::Relaxed);
         }
     }
 }

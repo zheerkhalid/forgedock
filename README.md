@@ -67,7 +67,8 @@ Browse the apps with descriptions, screenshots and specifications, install them 
 
 ### ⬇️ Install and update
 - **Install** with the setup's own options (shortcuts, start with Windows, Explorer menu…) and **quietly**, without setup windows, or with the normal setup
-- **Update** when a newer version is out, and **Update all**, quietly and keeping your install options
+- **Install several at once**: tick apps (or **Select all**) and press **Install N selected**; they install one at a time, quietly, each Forge app with its setup's default options, with a queue panel that shows every app's progress
+- **Update** when a newer version is out, and **Update all**, one at a time, quietly and keeping your install options
 - **Portable ZIP** download to a folder of your choice
 - Open an installed app, or uninstall it (quietly) after a confirmation
 - **ForgeDock updates itself**, in the way it was installed (setup, portable folder or EXE)
@@ -131,12 +132,21 @@ A separate section in the left bar lists free software **made by other people**,
 | [PhotoCraft](https://github.com/storytold/photocraft) | ArtCraft (Learning Machines) | MIT or Apache-2.0 | GitHub releases (MSI, signed) |
 | [WordCraft](https://github.com/storytold/wordcraft) | ArtCraft (Learning Machines) | MIT or Apache-2.0 | GitHub releases (MSI, signed) |
 | [GridCraft](https://github.com/storytold/gridcraft) | ArtCraft (Learning Machines) | MIT or Apache-2.0 | GitHub releases (MSI, signed) |
+| [Firefox](https://www.mozilla.org/firefox/) | Mozilla | MPL-2.0 | download.mozilla.org (SHA-256 from archive.mozilla.org, signed by Mozilla Corporation); quiet `/S` |
+| [SumatraPDF](https://www.sumatrapdfreader.org/) | Krzysztof Kowalczyk | GPL-3.0 | sumatrapdfreader.org (no checksum published: signature required); quiet `-install -silent` |
+| [7-Zip](https://www.7-zip.org/) | Igor Pavlov | LGPL-2.1-or-later | GitHub releases of ip7z/7zip; quiet `/S` |
+| [qBittorrent](https://www.qbittorrent.org/) | The qBittorrent project | GPL-2.0-or-later | GitHub releases (its setup opens: no documented quiet switch) |
+| [Everything](https://www.voidtools.com/) | voidtools | Freeware | voidtools.com (SHA-256 published by voidtools, signed by voidtools PTY LTD); quiet `/S` |
+| [OBS Studio](https://obsproject.com/) | OBS Project | GPL-2.0-or-later | GitHub releases (signed by OBS Project, LLC; its setup opens: no documented quiet switch) |
+| [Microsoft PowerToys](https://github.com/microsoft/PowerToys) | Microsoft | MIT | GitHub releases, per-user installer (signed by Microsoft Corporation); quiet `/quiet` |
 
 - **Before downloading** you see the file, its size, the address it comes from and how it will be checked.
 - **After downloading** ForgeDock checks the size and the SHA-256 the publisher published (GitHub's digest, or VideoLAN's `.sha256` file), and the Authenticode signature. A file that fails is deleted; a file signed by someone other than the expected publisher is not opened.
+- **Several at once**: tick apps in the list and press **Install N selected**. They install one at a time; apps whose publisher documents a quiet switch install quietly with it, the others open their own setup (the bar says which beforehand).
+- **The list is compact**: icon, name, licence (Open source or Freeware), one line, publisher, version and size; click a row for the app's page with every detail, including the page that documents its quiet switch.
 - **You are asked again** before the installer opens. It runs normally and may ask for administrator permission. "Quick install" is offered only where the makers document unattended switches (VLC's `/S`, the ArtCraft MSIs' `/qn`).
 - **Portable ZIPs** unpack to `%LOCALAPPDATA%\ForgeDock\apps\<app>`, with an optional Start-menu shortcut.
-- **Uninstall** starts the app's own uninstaller. Icons are loaded from each project's own repository; none are bundled.
+- **Uninstall** starts the app's own uninstaller. Icons are each project's official icon, used only as that app's listing icon: loaded from the project's own repository, or for the apps added in 1.4.0 kept as small PNGs in [`assets/community-icons`](assets/community-icons).
 - The list is [`catalog-community.json`](catalog-community.json), separate from the Forge catalogue.
 
 <table>
@@ -213,6 +223,7 @@ Add `--beta` to include pre-releases.
 - **Installed apps** are found from Windows' own list of installed programs.
 - **Installing** shows the setup's own options (read from each app's Inno Setup script by [`scripts/install_options.py`](scripts/install_options.py) into the catalogue's `install_options`), then runs the setup quietly: `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /TASKS=<your choices> /LOG=<file>`. ForgeDock waits for it, checks Windows' list of installed programs and reports success, or the reason and the end of the setup log. Untick "Install quietly" to get the normal setup windows instead.
 - **Updating** an app runs the new setup the same way without `/TASKS`, so the options picked at the first install stay. An open app is closed by its setup and opened again afterwards. Settings has "Install app updates quietly" (on) and "Update the apps automatically" (off: nothing is installed without a click unless you turn it on).
+- **Several at once** go into a queue that runs one setup at a time, never two side by side; a failure is reported and the next app starts; waiting apps can be cancelled. "Update all" and automatic updates use the same queue. ForgeDock never updates itself in the middle of a queue.
 - **Uninstalling** runs the app's own uninstaller quietly (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`) or, if you untick that, with its windows.
 - **An app can require a newer ForgeDock**: a catalogue entry with `"min_forgedock": "1.4.0"` shows *Update ForgeDock to install this* on older copies.
 
@@ -220,7 +231,7 @@ Good to know:
 
 - The Other free apps section was tested with a stand-in for the network and a fake installer runner, and its version checks and signature checks against the real sources; no third-party installer was run while building it.
 - Downloading, version checks and installed-app detection have been tested by running them; the Install, Update and Uninstall buttons have not yet been clicked through by hand.
-- "Update all" installs each update quietly as its download finishes (or opens each installer, with quiet updates turned off).
+- The install queue was tested with a fake runner (order, one at a time, failures, cancelling, apps added while it runs) and in demo mode; the seven apps added in 1.4.0 were downloaded and checked (version, SHA-256, signer) against their real sources, but none of their installers was run.
 - Quiet installs were tested with golden command lines built from the real apps' setup scripts, a fake installer runner for Inno's failure exit codes, and one real run of a throwaway two-task Inno setup (installed per user into a temporary folder with `/TASKS=extras,!extras\sub`, updated without `/TASKS` and uninstalled quietly, leaving nothing behind). None of the Forge apps' real setups were run while building it.
 - ForgeDock's self-update was tested with a stand-in for GitHub and a fake installer runner, and by swapping real copies of the EXE in temporary portable folders (including a broken new EXE, one that never starts properly, a wrong checksum, a wrong signer, an interrupted download and an older version offered). One portable copy was updated end to end from the real 1.3.0 release. The silent setup path has not been run on a real installation yet.
 

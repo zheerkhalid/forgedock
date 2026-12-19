@@ -104,7 +104,90 @@ fn signatures_of_downloaded_installers() {
         let name = entry.file_name().to_string_lossy().to_lowercase();
         if name.ends_with(".exe") || name.ends_with(".msi") {
             let sig = forgedock::signature::check(&entry.path());
-            println!("{}: {}", entry.file_name().to_string_lossy(), sig.describe());
+            println!(
+                "{}: {}",
+                entry.file_name().to_string_lossy(),
+                sig.describe()
+            );
         }
     }
+}
+
+/// The seven free apps added in 1.4.0, against their real sources: the latest
+/// version, the download with its published SHA-256, and the Authenticode
+/// signer the catalogue expects. Nothing is run. The files go to
+/// `FORGEDOCK_LIVE_DIR` (e.g. a temporary folder on D:) and are deleted.
+/// With `FORGEDOCK_DEMO_OUT` set, the answers are written there as JSON (for
+/// assets/demo-community.json).
+#[test]
+#[ignore = "needs the network and about 700 MB of downloads"]
+fn live_new_free_apps_download_and_verify() {
+    use forgedock::community::{self, Catalog};
+    use forgedock::signature;
+    let Some(dir) = std::env::var_os("FORGEDOCK_LIVE_DIR") else {
+        panic!("set FORGEDOCK_LIVE_DIR to an empty temporary folder");
+    };
+    let only = std::env::var("FORGEDOCK_LIVE_ONLY").unwrap_or_default();
+    let dir = std::path::PathBuf::from(dir).join(format!("fd-live-{}", std::process::id()));
+    let cat = Catalog::embedded();
+    let mut out = serde_json::Map::new();
+    let mut failures = Vec::new();
+    for id in [
+        "firefox",
+        "sumatrapdf",
+        "7zip",
+        "qbittorrent",
+        "everything",
+        "obs-studio",
+        "powertoys",
+    ] {
+        if !only.is_empty() && !only.split(',').any(|o| o == id) {
+            continue;
+        }
+        let e = cat.get(id).unwrap();
+        let latest = match community::fetch_latest(&net::WinHttp, e) {
+            Ok(l) => l,
+            Err(err) => {
+                failures.push(format!("{id}: latest: {err:?}"));
+                continue;
+            }
+        };
+        let setup = latest.setup.clone().expect("an x64 installer");
+        println!(
+            "{id}: {} {} {:?} bytes, sha256 {} (from {:?}), portable {:?}",
+            latest.version,
+            setup.name,
+            setup.size,
+            setup.sha256.is_some(),
+            setup.checksum_from,
+            latest.portable.as_ref().map(|p| &p.name)
+        );
+        let progress = AtomicU64::new(0);
+        let cancel = AtomicBool::new(false);
+        match community::download(&net::WinHttp, e, &setup, &dir, &progress, &cancel) {
+            Ok(path) => {
+                let sig = signature::check(&path);
+                let verdict = signature::judge(&sig, &e.signer);
+                println!(
+                    "  downloaded and checked; {} -> {:?}",
+                    sig.describe(),
+                    verdict
+                );
+                if let Err(why) = verdict {
+                    failures.push(format!("{id}: {why}"));
+                }
+                if e.signer.is_empty() {
+                    println!("  (no signer recorded; seen: {})", sig.describe());
+                }
+                let _ = std::fs::remove_file(&path);
+            }
+            Err(err) => failures.push(format!("{id}: download: {err}")),
+        }
+        out.insert(id.to_string(), serde_json::to_value(&latest).unwrap());
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+    if let Some(file) = std::env::var_os("FORGEDOCK_DEMO_OUT") {
+        std::fs::write(file, serde_json::to_string_pretty(&out).unwrap()).unwrap();
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
 }

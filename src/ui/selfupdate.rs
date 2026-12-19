@@ -241,6 +241,15 @@ impl App {
             self.toast("ForgeDock could not tell where it is installed.", true);
             return;
         };
+        if self.queue_busy() {
+            // Never in the middle of the install queue: after it.
+            self.self_after_queue = true;
+            self.toast(
+                "ForgeDock will update itself when the apps in the queue have been installed.",
+                false,
+            );
+            return;
+        }
         if !self.jobs.is_empty()
             || !self.c_jobs.is_empty()
             || !self.uninstalling.is_empty()
