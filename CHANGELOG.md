@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.1] - 2026-12-21
+
+### Fixed
+- **Other free apps:** the two columns of rows almost touched. The buttons inside a row moved the layout cursor and used up the gap; each row now gets its own exact cell, so the space between columns matches the space between rows (10 points).
+- A catalog test still expected 27 published Forge apps; HostForge makes 28.
+
 ## [1.4.0] - 2026-12-19
 
 ### Added

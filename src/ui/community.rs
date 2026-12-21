@@ -23,6 +23,14 @@ pub fn compact_columns(width: f32) -> usize {
     (((width + ROW_GAP) / (ROW_MIN_WIDTH + ROW_GAP)).floor() as usize).clamp(1, 3)
 }
 
+/// Where column `i` of a line of rows goes: `width` wide, `ROW_GAP` apart.
+pub fn cell_rect(line: Rect, i: usize, width: f32) -> Rect {
+    Rect::from_min_size(
+        pos2(line.min.x + i as f32 * (width + ROW_GAP), line.min.y),
+        vec2(width, ROW_HEIGHT),
+    )
+}
+
 /// Where the parts of a row go.
 pub struct RowLayout {
     pub tick: Rect,
@@ -169,12 +177,15 @@ impl App {
                 let cols = compact_columns(avail);
                 let width = ((avail - ROW_GAP * (cols as f32 - 1.0)) / cols as f32).floor();
                 for chunk in entries.chunks(cols) {
-                    ui.horizontal_top(|ui| {
-                        ui.spacing_mut().item_spacing.x = ROW_GAP;
-                        for e in chunk {
+                    // Each row gets an exact cell. A horizontal layout would let
+                    // the buttons inside a row move the cursor and eat the gap.
+                    let (_, line) = ui.allocate_space(vec2(avail, ROW_HEIGHT));
+                    for (i, e) in chunk.iter().enumerate() {
+                        let cell = cell_rect(line, i, width);
+                        ui.scope_builder(egui::UiBuilder::new().max_rect(cell), |ui| {
                             self.c_row(ui, e, width);
-                        }
-                    });
+                        });
+                    }
                     ui.add_space(ROW_GAP - ui.spacing().item_spacing.y);
                 }
                 let source = if self.demo {
@@ -1028,6 +1039,18 @@ mod tests {
     /// The list area of the 1280 x 800 window: about 1000 x 560 points under
     /// the header, banner and category chips.
     const LIST: (f32, f32) = (1000.0, 560.0);
+
+    #[test]
+    fn columns_keep_their_gap() {
+        let line = Rect::from_min_size(pos2(0.0, 0.0), vec2(LIST.0, ROW_HEIGHT));
+        let cols = compact_columns(LIST.0);
+        let width = ((LIST.0 - ROW_GAP * (cols as f32 - 1.0)) / cols as f32).floor();
+        for i in 1..cols {
+            let gap = cell_rect(line, i, width).left() - cell_rect(line, i - 1, width).right();
+            assert_eq!(gap, ROW_GAP);
+        }
+        assert!(cell_rect(line, cols - 1, width).right() <= line.right());
+    }
 
     #[test]
     fn columns_follow_the_width() {
