@@ -2336,6 +2336,83 @@
         "restart_applications": false,
         "use_previous_tasks": true
       }
+    },
+    {
+      "id": "glyphforge",
+      "name": "GlyphForge",
+      "tagline": "See your fonts write Kurdish, Arabic and Persian. Properly.",
+      "category": "Productivity",
+      "status": "available",
+      "description": [
+        "A font manager for Windows: browse every font installed for all users, for you, and in folders you add (TTF, OTF, TTC, WOFF, WOFF2) with your own sample text.",
+        "Kurdish (Sorani and Kurmanji), Arabic and Persian are shown properly: every sample is shaped with HarfBuzz's Rust port and the Unicode bidirectional algorithm and drawn from the font's own outlines, so letters join, marks sit right, and missing letters show as red boxes instead of quietly falling back to another font.",
+        "See at a glance which fonts really support each language, which letters are missing or do not join, then compare fonts, look through their glyphs, read their licence, and install, activate or uninstall them."
+      ],
+      "features": [
+        "Real shaping for Kurdish, Arabic and Persian (HarfBuzz via HarfRust), checked glyph for glyph against HarfBuzz",
+        "Sample presets for English, Sorani, Kurmanji, Arabic, Persian and Western, Arabic-Indic and Persian digits, or your own text",
+        "Language coverage: missing letters and letters that do not join, per font",
+        "Filters for language support, serif, sans serif, monospace, handwriting, weight, italic and variable fonts",
+        "Favourites, collections and tags; folders as library sources",
+        "Compare up to 8 fonts side by side or overlaid on one baseline",
+        "Glyph map by Unicode block with copy as character, U+ code or HTML entity",
+        "Details: names, version, designer, licence and embedding rights, OpenType features and variable axes with sliders",
+        "Install for you (no admin) or for all users, uninstall, and activate a font for this session",
+        "Duplicate and broken font finder",
+        "Sample sheets as PNG or PDF",
+        "Light and dark mode, High Contrast; no telemetry"
+      ],
+      "specs": {
+        "platform": "Windows 10 (1809 or later) and 11 (64-bit)",
+        "language": "Rust",
+        "licence": "MIT",
+        "needs_admin": "No (only to install a font for all users)",
+        "size": "About 7 MB (EXE), 5 MB installer"
+      },
+      "repo": "zheerkhalid/glyphforge",
+      "accent": [
+        "#FF7A59",
+        "#6D3FD8"
+      ],
+      "icon": "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/assets/glyphforge-icon.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/screenshots/kurdish.png",
+        "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/screenshots/browse.png",
+        "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/screenshots/compare.png",
+        "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/screenshots/coverage.png",
+        "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/screenshots/glyphs.png",
+        "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/screenshots/preview.png",
+        "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/screenshots/details.png",
+        "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/screenshots/arabic.png",
+        "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/screenshots/overlay.png",
+        "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/screenshots/duplicates.png",
+        "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/screenshots/browse-light.png",
+        "https://raw.githubusercontent.com/zheerkhalid/glyphforge/main/docs/screenshots/compare-light.png"
+      ],
+      "assets": {
+        "setup": "GlyphForge-Setup.exe",
+        "portable": "GlyphForge-*-portable-x64.zip",
+        "exe": "GlyphForge.exe"
+      },
+      "detect": {
+        "inno_app_id": "{AFD76589-85DB-4328-A309-81D281F9C353}",
+        "display_name": "GlyphForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
+      }
     }
   ]
 }
