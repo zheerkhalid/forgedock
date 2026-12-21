@@ -2248,6 +2248,82 @@
         "restart_applications": false,
         "use_previous_tasks": true
       }
+    },
+    {
+      "id": "tintforge",
+      "name": "TintForge",
+      "tagline": "See how Windows will look before you change it.",
+      "category": "System",
+      "status": "available",
+      "description": [
+        "A Windows appearance customizer: theme and accent colours, the taskbar, Start, File Explorer, the desktop, mouse pointers, effects and the lock screen, all in one place.",
+        "Every option shows a live before/after picture, says in plain words what it does and exactly which value it writes, and when it takes effect. Clicking a choice only stages it; nothing is written until you review the changes and click Apply.",
+        "Every value it replaces is saved first, so each change can be undone on its own, or all of them at once. It only changes values Windows itself reads: no code injection, no patched system files, and options your Windows build does not support are switched off."
+      ],
+      "features": [
+        "Over 60 options in eight categories, for Windows 10 and 11",
+        "Live before/after preview on every option; hover a choice to see it",
+        "Shows the exact registry value or Windows function, old and new value, and whether Explorer must restart",
+        "Staged changes with a Review screen that shows the full diff before Apply",
+        "History: undo one change, one apply, or Restore everything I changed",
+        "Options your Windows build does not support are disabled, with the reason",
+        "Light and dark mode, accent colours, transparency, and a light/dark schedule",
+        "Taskbar alignment, buttons, combining, clock seconds and End task",
+        "Start recommendations, File Explorer extensions, hidden files and the full right-click menu",
+        "Desktop picture and icons, pointer schemes and size, animations and ClearType",
+        "Profiles: built-in starting points, Windows defaults, and your look saved to a file",
+        "Search every option; no administrator rights needed for almost everything"
+      ],
+      "specs": {
+        "platform": "Windows 10 and 11 (64-bit)",
+        "language": "Rust",
+        "licence": "MIT",
+        "needs_admin": "No",
+        "size": "About 5 MB (EXE), 4 MB installer"
+      },
+      "repo": "zheerkhalid/tintforge",
+      "accent": [
+        "#2DD4BF",
+        "#0D5C57"
+      ],
+      "icon": "https://raw.githubusercontent.com/zheerkhalid/tintforge/main/docs/assets/tintforge-icon.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/zheerkhalid/tintforge/main/docs/screenshots/preview.png",
+        "https://raw.githubusercontent.com/zheerkhalid/tintforge/main/docs/screenshots/theme.png",
+        "https://raw.githubusercontent.com/zheerkhalid/tintforge/main/docs/screenshots/review.png",
+        "https://raw.githubusercontent.com/zheerkhalid/tintforge/main/docs/screenshots/history.png",
+        "https://raw.githubusercontent.com/zheerkhalid/tintforge/main/docs/screenshots/taskbar.png",
+        "https://raw.githubusercontent.com/zheerkhalid/tintforge/main/docs/screenshots/explorer.png",
+        "https://raw.githubusercontent.com/zheerkhalid/tintforge/main/docs/screenshots/mouse.png",
+        "https://raw.githubusercontent.com/zheerkhalid/tintforge/main/docs/screenshots/lock.png",
+        "https://raw.githubusercontent.com/zheerkhalid/tintforge/main/docs/screenshots/profiles.png",
+        "https://raw.githubusercontent.com/zheerkhalid/tintforge/main/docs/screenshots/theme-light.png",
+        "https://raw.githubusercontent.com/zheerkhalid/tintforge/main/docs/screenshots/review-light.png"
+      ],
+      "assets": {
+        "setup": "TintForge-Setup.exe",
+        "portable": "TintForge-*-portable-x64.zip",
+        "exe": "TintForge.exe"
+      },
+      "detect": {
+        "inno_app_id": "{AAFEBA52-1999-4C98-AD8B-1F2CBBE66734}",
+        "display_name": "TintForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
+      }
     }
   ]
 }
