@@ -90,15 +90,24 @@
     {
       "id": "reelforge",
       "name": "ReelForge",
-      "tagline": "Convert any video or audio, fast. Your graphics card does the heavy lifting.",
+      "tagline": "Convert, cut and edit the tracks of any video. Your graphics card does the heavy lifting.",
       "category": "Media",
       "status": "available",
       "description": [
-        "A friendly, native video and audio converter for Windows. Pick a file, pick one of 409 ready-made profiles, and press Convert.",
+        "A friendly, native video and audio tool for Windows with three workspaces: Convert with one of 409 ready-made profiles, Cut parts out of a video without re-encoding, and edit its Tracks.",
+        "Cut has a frame-accurate player and a zoomable timeline with thumbnails, the sound wave and keyframes. Mark many parts and export them losslessly (it shows where each part really starts), with a smart cut that re-encodes only a few frames for an exact start, or re-encoded exactly with your graphics card.",
+        "Tracks lists every track with its language, title and flags: edit them, add sound, subtitles, chapters and attachments, save any track on its own, change the container, split and join files. Nothing is ever written over without asking.",
         "ReelForge finds every graphics card Windows reports and proves each hardware encoder works with a tiny test encode, so it only offers what actually runs.",
-        "ReelForge uses FFmpeg as its conversion engine. FFmpeg is not bundled: install it with winget (Gyan.FFmpeg) or put ffmpeg.exe and ffprobe.exe next to ReelForge.exe."
+        "ReelForge uses FFmpeg as its engine. FFmpeg is not bundled: install it with winget (Gyan.FFmpeg) or put ffmpeg.exe and ffprobe.exe next to ReelForge.exe."
       ],
       "features": [
+        "Cut: frame-accurate player with sound, J/K/L, frame and keyframe steps",
+        "Cut: zoomable timeline with thumbnails, sound wave and keyframes; many named parts with undo",
+        "Cut: lossless export showing where each part really starts, smart cut (beta) or exact re-encode",
+        "Cut: export one joined file with chapters, or one file per part; play only the parts",
+        "Tracks: edit language, title, default and forced; reorder and remove tracks",
+        "Tracks: add audio, subtitles, chapters and attachments; save any track on its own",
+        "Tracks: change container (MKV, MP4, MOV, WebM), split by size, length, chapters or times, join files",
         "NVIDIA NVENC, AMD AMF and Intel Quick Sync for H.264, HEVC and AV1",
         "GPU decoding as well as encoding, with automatic fallback to the processor",
         "Drag and drop files, whole folders or a DVD / Blu-ray folder",
@@ -121,7 +130,7 @@
         "language": "Rust",
         "licence": "MIT",
         "needs_admin": "No",
-        "size": "About 6 MB (EXE), 4 MB installer; needs FFmpeg"
+        "size": "About 8 MB (EXE), 5 MB installer; needs FFmpeg"
       },
       "repo": "zheerkhalid/reelforge",
       "accent": [
@@ -131,6 +140,9 @@
       "icon": "https://raw.githubusercontent.com/zheerkhalid/reelforge/main/docs/assets/reelforge-icon.png",
       "screenshots": [
         "https://raw.githubusercontent.com/zheerkhalid/reelforge/main/docs/screenshots/main.png",
+        "https://raw.githubusercontent.com/zheerkhalid/reelforge/main/docs/screenshots/cut.png",
+        "https://raw.githubusercontent.com/zheerkhalid/reelforge/main/docs/screenshots/tracks.png",
+        "https://raw.githubusercontent.com/zheerkhalid/reelforge/main/docs/screenshots/split.png",
         "https://raw.githubusercontent.com/zheerkhalid/reelforge/main/docs/screenshots/formats.png",
         "https://raw.githubusercontent.com/zheerkhalid/reelforge/main/docs/screenshots/customize.png"
       ],
