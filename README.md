@@ -17,7 +17,7 @@ Browse the apps with descriptions, screenshots and specifications, install them 
 </p>
 
 <p>
-  <img alt="Apps" src="https://img.shields.io/badge/apps-30%20available-6366F1?style=flat-square" />
+  <img alt="Apps" src="https://img.shields.io/badge/apps-31%20available-6366F1?style=flat-square" />
   <img alt="Source" src="https://img.shields.io/badge/downloads-GitHub%20releases%20only-10C98F?style=flat-square" />
   <img alt="Setup and portable" src="https://img.shields.io/badge/setup%20%2B%20portable-no%20runtimes-10C98F?style=flat-square" />
   <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-10C98F?style=flat-square" />
@@ -120,6 +120,7 @@ Browse the apps with descriptions, screenshots and specifications, install them 
 | [HostForge](https://github.com/zheerkhalid/hostforge) | Your servers, one double-click away |
 | [TintForge](https://github.com/zheerkhalid/tintforge) | See how Windows will look before you change it |
 | [GlyphForge](https://github.com/zheerkhalid/glyphforge) | See your fonts write Kurdish, Arabic and Persian, properly |
+| [PrintScanForge](https://github.com/zheerkhalid/printscanforge) | Scan, copy, print and fix printers in one place |
 
 ## 🌍 Other free apps
 

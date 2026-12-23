@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.1] - 2026-12-23
+
+### Added
+- **PrintScanForge** is built into the catalogue with its icon, so it also shows without an internet connection.
+
+### Changed
+- The EXE no longer contains the folder names of the PC it was built on.
+
 ## [1.5.0] - 2026-12-23
 
 ### Added

@@ -16,6 +16,15 @@ $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
 $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $root "target" }
 $exe = Join-Path $target "release\ForgeDock.exe"
 
+# Folders of the PC that builds (with its account name) stay out of the EXE. This variable
+# replaces the flags in .cargo\config.toml, so the static C runtime is named here too.
+$env:CARGO_ENCODED_RUSTFLAGS = @(
+    "-Ctarget-feature=+crt-static",
+    "--remap-path-prefix=$env:USERPROFILE=home",
+    "--remap-path-prefix=$root=forgedock",
+    "--remap-path-prefix=$target=target"
+) -join [char]0x1f
+
 # --locked: the published files match Cargo.lock at the tag (Rustyard's Build match).
 cargo build --release --locked
 if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
