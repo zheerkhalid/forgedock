@@ -189,7 +189,7 @@ Get it from the [**latest release**](https://github.com/zheerkhalid/forgedock/re
 |---|---|
 | `ForgeDock-Setup.exe` | Per-user installer with shortcuts and an uninstaller |
 | `ForgeDock-x.y.z-portable-x64.zip` | Portable: unzip and run |
-| `ForgeDock.exe` | The bare 5.9 MB EXE |
+| `ForgeDock.exe` | The bare 6.9 MB EXE |
 
 All three update themselves (see [Updating ForgeDock](#-updating-forgedock)). If you have ForgeDock 1.2.0 or older, install 1.3.0 once from the release page; from then on it keeps itself up to date.
 
