@@ -25,6 +25,8 @@ pub struct ForgeJob {
     pub repo: String,
     /// Quiet with the catalogue's switches; otherwise the setup's own window.
     pub quiet: bool,
+    /// The options picked for a quiet install; `None`: the setup's defaults.
+    pub tasks: Option<Vec<String>>,
     /// The version being installed, to confirm it in the registry after.
     pub want: Option<String>,
     /// The installed program, for an update of an app that is open.
@@ -95,14 +97,6 @@ impl Runner<Payload> for Worker {
     }
 }
 
-fn cancelled(e: String) -> String {
-    if e == net::NetError::Cancelled.to_string() {
-        "the download was stopped because ForgeDock closed".into()
-    } else {
-        e
-    }
-}
-
 impl Worker {
     fn forge(
         &self,
@@ -113,12 +107,17 @@ impl Worker {
         report: &Reporter<'_, Payload>,
     ) -> Result<String, String> {
         let app = &job.app;
+        if job.asset.sha256.is_none() {
+            return Err(format!(
+                "GitHub did not publish a SHA-256 checksum for {}, so ForgeDock will not run it",
+                job.asset.name
+            ));
+        }
         report.total(job.asset.size);
         let _ = std::fs::create_dir_all(&self.installers);
         // Size and SHA-256 are checked as part of the download.
         let setup =
-            actions::download_asset(&job.asset, &job.repo, &self.installers, progress, stop)
-                .map_err(cancelled)?;
+            actions::download_asset(&job.asset, &job.repo, &self.installers, progress, stop)?;
         report.stage(Stage::Verifying);
         let _ = std::fs::create_dir_all(&self.logs);
         let what = if op == Op::Update {
@@ -129,7 +128,10 @@ impl Worker {
         let log = quiet::log_path(&self.logs, &app.id, what);
         let args = match (&app.silent, job.quiet, op) {
             (Some(silent), true, Op::Install) => {
-                let tasks = quiet::default_tasks(&app.install_options);
+                let tasks = job
+                    .tasks
+                    .clone()
+                    .unwrap_or_else(|| quiet::default_tasks(&app.install_options));
                 quiet::install_args(silent, &app.install_options, &tasks, &log)
             }
             (Some(silent), true, Op::Update) => quiet::update_args(silent, &log),
@@ -148,6 +150,10 @@ impl Worker {
                 let _ = std::fs::remove_file(&setup);
                 return Err(why);
             }
+        }
+        if stop.load(Ordering::Relaxed) {
+            let _ = std::fs::remove_file(&setup);
+            return Err("cancelled".into());
         }
         report.stage(Stage::Installing);
         // Checked again under a lock that lasts until the setup has ended.
@@ -205,8 +211,7 @@ impl Worker {
         let dir = self.installers.join("other");
         let _ = std::fs::create_dir_all(&dir);
         // Size and the publisher's SHA-256 are checked as part of the download.
-        let path = community::download(&net::WinHttp, e, &job.file, &dir, progress, stop)
-            .map_err(cancelled)?;
+        let path = community::download(&net::WinHttp, e, &job.file, &dir, progress, stop)?;
         report.stage(Stage::Verifying);
         if job.portable {
             let exe = community::extract_portable(&path, &self.apps_root, e, &job.version);
@@ -230,6 +235,10 @@ impl Worker {
                 return Err(err);
             }
         };
+        if stop.load(Ordering::Relaxed) {
+            let _ = std::fs::remove_file(&path);
+            return Err("cancelled".into());
+        }
         report.stage(Stage::Installing);
         let result = {
             // What was checked is what runs: nobody can change the file now.

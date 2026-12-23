@@ -457,6 +457,22 @@ fn portable_zip_is_unpacked_into_its_own_folder_and_removed_again() {
     let open = community::open_launch(&e, &f, None, &|p: &Path| p.is_file()).unwrap();
     assert_eq!(open.file, exe.display().to_string());
 
+    // While a file is in use, neither an update nor a removal touches the copy.
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        let _in_use = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&exe)
+            .unwrap();
+        assert!(community::extract_portable(&zip_path, &apps, &e, "0.21.0").is_err());
+        assert!(community::remove_portable(&apps, &e, None).is_err());
+        let (kept, _) = community::read_portable(&apps, "gridcraft").unwrap();
+        assert_eq!(kept.version, "0.20.0");
+        assert!(exe.with_file_name("readme.txt").is_file());
+        assert!(!apps.join("gridcraft.new").exists());
+    }
+
     // An update replaces the copy.
     let zip2 = make_zip(&[("gridcraft.exe", b"MZ new")]);
     std::fs::write(&zip_path, &zip2).unwrap();

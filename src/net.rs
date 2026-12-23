@@ -540,6 +540,53 @@ pub fn head_length(
     Ok(follow(http, "HEAD", url, &[], first_ok, redirect_ok)?.length)
 }
 
+/// How often a download that breaks off is started again.
+const TRIES: u32 = 3;
+
+/// [`download_with`], begun again after `pause` when the connection breaks off
+/// after it had started, or when fewer than `expected` bytes arrived.
+#[allow(clippy::too_many_arguments)]
+pub fn download_retrying(
+    http: &dyn Http,
+    url: &str,
+    first_ok: &dyn Fn(&str) -> bool,
+    redirect_ok: &dyn Fn(&str) -> bool,
+    dest: &Path,
+    cap: u64,
+    expected: Option<u64>,
+    progress: &AtomicU64,
+    cancel: &AtomicBool,
+    pause: std::time::Duration,
+) -> Result<Downloaded, NetError> {
+    let mut tries = 0;
+    loop {
+        tries += 1;
+        progress.store(0, Ordering::Relaxed);
+        let got = download_with(
+            http,
+            url,
+            first_ok,
+            redirect_ok,
+            dest,
+            cap,
+            progress,
+            cancel,
+        );
+        let broke_off = match &got {
+            Ok(got) => expected.is_some_and(|size| got.size < size),
+            Err(NetError::Unreachable(_)) => progress.load(Ordering::Relaxed) > 0,
+            Err(_) => false,
+        };
+        if !broke_off || tries >= TRIES {
+            return got;
+        }
+        let since = std::time::Instant::now();
+        while since.elapsed() < pause && !cancel.load(Ordering::Relaxed) {
+            std::thread::sleep(pause.min(std::time::Duration::from_millis(100)));
+        }
+    }
+}
+
 /// Downloads `url` to `dest` (through `dest.part`), hashing as it goes.
 /// `max_size` caps what is written; `cancel` stops it between chunks.
 #[allow(clippy::too_many_arguments)]

@@ -168,7 +168,10 @@ mod tests {
         let file = dir.join("plain.exe");
         std::fs::write(&file, b"MZ not really a program").unwrap();
         assert_eq!(check(&file), Signature::NotSigned);
-        assert!(matches!(check(&dir.join("missing.exe")), Signature::Invalid(_)));
+        assert!(matches!(
+            check(&dir.join("missing.exe")),
+            Signature::Invalid(_)
+        ));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -3,7 +3,7 @@
 //! app's progress. The queue itself is `crate::queue`; the work of one item
 //! is `crate::batch`.
 
-use super::app::{App, AppState, CState, Method};
+use super::app::{App, AppState, CState, InstallPlan, Method};
 use super::theme::{pal, pal_ctx, semibold, Icon};
 use super::widgets;
 use crate::actions::human_size;
@@ -152,8 +152,7 @@ impl App {
     pub(super) fn refuse_while_queue(&mut self) -> bool {
         if self.queue_busy() {
             self.toast(
-                "Apps are being installed one at a time. Wait for the queue to finish, or tick \
-                 this app and add it to the queue.",
+                "Apps are being installed one at a time. Try again when the queue has finished.",
                 true,
             );
             return true;
@@ -161,18 +160,34 @@ impl App {
         false
     }
 
-    fn payload(&self, scope: Scope, id: &str, op: Op) -> Result<(String, bool, Payload), String> {
+    fn payload(
+        &self,
+        scope: Scope,
+        id: &str,
+        op: Op,
+        plan: Option<&InstallPlan>,
+    ) -> Result<(String, bool, Payload), String> {
         match scope {
             Scope::Forge => {
                 let app = self.find_app(id).ok_or("unknown app")?;
+                if let Some(min) = app.needs_forgedock(crate::VERSION) {
+                    return Err(format!(
+                        "{} needs ForgeDock {min} or newer. Update ForgeDock first.",
+                        app.name
+                    ));
+                }
                 let release = self.releases.get(id);
                 let asset = release
                     .and_then(|r| r.asset(&app, AssetKind::Setup))
                     .cloned()
                     .ok_or_else(|| format!("No download is known for {} yet.", app.name))?;
                 let repo = app.repo_name().ok_or("no repository")?.to_string();
-                let quiet =
-                    app.silent.is_some() && (op == Op::Install || self.settings.quiet_updates);
+                let quiet = app.silent.is_some()
+                    && match (op, plan) {
+                        (Op::Install, Some(plan)) => plan.quiet,
+                        (Op::Install, None) => true,
+                        (Op::Update, _) => self.settings.quiet_updates,
+                    };
                 let payload = if self.demo {
                     Payload::Demo {
                         size: asset.size,
@@ -190,6 +205,7 @@ impl App {
                         asset,
                         repo,
                         quiet,
+                        tasks: plan.map(|p| p.tasks.clone()),
                         exe,
                     }))
                 };
@@ -236,17 +252,25 @@ impl App {
 
     /// Adds apps to the queue and starts it if needed.
     pub(super) fn enqueue(&mut self, ctx: &egui::Context, scope: Scope, ids: &[String], op: Op) {
+        self.enqueue_with(ctx, scope, ids, op, None);
+    }
+
+    /// [`App::enqueue`] with what was chosen in the install panel.
+    pub(super) fn enqueue_with(
+        &mut self,
+        ctx: &egui::Context,
+        scope: Scope,
+        ids: &[String],
+        op: Op,
+        plan: Option<InstallPlan>,
+    ) {
         if ids.is_empty() || self.refuse_while_self_updating() {
             return;
         }
-        let single_running = !self.jobs.is_empty()
-            || !self.c_jobs.is_empty()
-            || !self.uninstalling.is_empty()
-            || !self.c_installing.is_empty();
-        if single_running && !self.queue_busy() {
+        if !self.uninstalling.is_empty() || !self.c_installing.is_empty() {
             self.toast(
-                "Another download, install or removal is still running. Start the queue when it \
-                 has finished, so that setups never run at the same time.",
+                "Another install or removal is still running. Try again when it has finished, so \
+                 that setups never run at the same time.",
                 true,
             );
             return;
@@ -254,7 +278,7 @@ impl App {
         let mut added = 0;
         let mut problems = Vec::new();
         for id in ids {
-            match self.payload(scope, id, op) {
+            match self.payload(scope, id, op, plan.as_ref()) {
                 Ok((name, own_window, payload)) => {
                     if let Ok(mut q) = self.queue.lock() {
                         if q.add(scope, id, &name, op, own_window, payload) {
@@ -301,10 +325,14 @@ impl App {
     /// say when the queue is done, and update ForgeDock itself if that was
     /// held back.
     pub(super) fn queue_tick(&mut self, ctx: &egui::Context) {
-        let (ended, finished, summary, busy) = match self.queue.lock() {
+        let (ended, finished, summary, busy, only) = match self.queue.lock() {
             Ok(q) => {
                 let s = q.summary();
-                (s.done + s.failed, q.finished(), s, q.busy())
+                let only = match q.items.as_slice() {
+                    [one] => Some((one.name.clone(), one.op, one.stage.clone())),
+                    _ => None,
+                };
+                (s.done + s.failed, q.finished(), s, q.busy(), only)
             }
             Err(_) => return,
         };
@@ -320,7 +348,10 @@ impl App {
         }
         if finished && !self.queue_announced {
             self.queue_announced = true;
-            let text = summary_text(&summary);
+            let text = match &only {
+                Some((name, op, stage)) => single_text(name, *op, stage),
+                None => summary_text(&summary),
+            };
             self.toast(text, summary.failed > 0);
             if self.self_after_queue {
                 self.self_after_queue = false;
@@ -569,6 +600,7 @@ impl App {
                     done: i.progress.load(Ordering::Relaxed),
                     total: i.total,
                     own_window: i.own_window,
+                    chosen: matches!(&i.payload, Payload::Forge(j) if j.tasks.is_some()),
                 })
                 .collect(),
             _ => return,
@@ -580,6 +612,8 @@ impl App {
         let p = pal_ctx(ctx);
         let mut cancel: Vec<(Scope, String)> = Vec::new();
         let mut cancel_all = false;
+        let mut again: Option<(Scope, String, Op)> = None;
+        let mut details: Option<(String, String, String)> = None;
         let mut close = false;
         // A fixed height: the header, and up to five rows when open.
         let shown_rows = rows.len().min(5) as f32;
@@ -673,6 +707,7 @@ impl App {
                                 });
                                 let what = match (r.op, r.scope, r.own_window) {
                                     (Op::Update, _, _) => "update",
+                                    (Op::Install, _, false) if r.chosen => "install, your options",
                                     (Op::Install, Scope::Forge, false) => "install, default options",
                                     (Op::Install, _, true) => "install, shows its own setup",
                                     (Op::Install, Scope::Other, false) => "quiet install",
@@ -692,28 +727,41 @@ impl App {
                                     );
                                 }
                                 let text = stage_text(r);
-                                let shown = ui.add(
-                                    egui::Label::new(RichText::new(&text).size(13.0).color(color))
+                                // One line, with room for the buttons after it.
+                                let line = text.lines().next().unwrap_or_default();
+                                let width = (ui.available_width() - 190.0).max(60.0);
+                                let shown = fixed(ui, width, |ui| {
+                                    ui.add(
+                                        egui::Label::new(
+                                            RichText::new(line).size(13.0).color(color),
+                                        )
                                         .truncate(),
-                                );
+                                    )
+                                });
                                 if matches!(r.stage, Stage::Failed(_)) {
                                     shown.on_hover_text(&text);
                                 }
-                                if r.stage == Stage::Waiting {
-                                    widgets::right(ui, |ui| {
-                                        if ui
-                                            .add(
-                                                egui::Button::new("Cancel")
-                                                    .min_size(vec2(0.0, 24.0))
-                                                    .corner_radius(CornerRadius::same(7)),
-                                            )
-                                            .clicked()
-                                        {
-                                            cancel.push((r.scope, r.id.clone()));
+                                widgets::right(ui, |ui| {
+                                    // Buttons that fit in the row's height.
+                                    ui.spacing_mut().button_padding.y = 1.0;
+                                    ui.spacing_mut().interact_size.y = 22.0;
+                                    if matches!(r.stage, Stage::Waiting | Stage::Downloading)
+                                        && small_button(ui, "Cancel")
+                                    {
+                                        cancel.push((r.scope, r.id.clone()));
+                                    }
+                                    if matches!(r.stage, Stage::Failed(_) | Stage::Cancelled)
+                                        && small_button(ui, "Try again")
+                                    {
+                                        again = Some((r.scope, r.id.clone(), r.op));
+                                    }
+                                    if let Stage::Failed(why) = &r.stage {
+                                        if small_button(ui, "Details") {
+                                            details =
+                                                Some((r.id.clone(), r.name.clone(), why.clone()));
                                         }
-                                    });
-                                } else if r.stage == Stage::Downloading && r.total > 0 {
-                                    widgets::right(ui, |ui| {
+                                    }
+                                    if r.stage == Stage::Downloading && r.total > 0 {
                                         ui.label(
                                             RichText::new(format!(
                                                 "{} of {}",
@@ -723,8 +771,8 @@ impl App {
                                             .size(12.5)
                                             .color(p.faint),
                                         );
-                                    });
-                                }
+                                    }
+                                });
                             });
                         }
                     });
@@ -738,6 +786,71 @@ impl App {
             }
             if close && q.finished() {
                 q.clear_finished();
+            }
+        }
+        if let Some((scope, id, op)) = again {
+            // With the options picked before, and the newest release.
+            let plan = self.queue.lock().ok().and_then(|q| {
+                let Payload::Forge(job) = &q.get(scope, &id)?.payload else {
+                    return None;
+                };
+                Some(InstallPlan {
+                    quiet: job.quiet,
+                    tasks: job.tasks.clone()?,
+                })
+            });
+            self.enqueue_with(ctx, scope, &[id], op, plan);
+        }
+        if let Some((id, name, why)) = details {
+            let log = newest_log(&self.dirs.installers().join("logs"), &id);
+            self.failure = Some((format!("{name}: what went wrong"), why, log));
+        }
+    }
+
+    /// Closing while apps are being installed drops the ones that wait, so
+    /// ForgeDock asks first.
+    pub(super) fn close_tick(&mut self, ctx: &egui::Context) {
+        if ctx.input(|i| i.viewport().close_requested())
+            && !self.close_confirmed
+            && !self.demo
+            && self.queue_busy()
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.close_asked = true;
+        }
+        if !self.close_asked {
+            return;
+        }
+        // The queue ended while the question was open: no reason to ask.
+        let mut answer = (!self.queue_busy()).then_some(true);
+        let modal = egui::Modal::new(egui::Id::new("close-while-installing"))
+            .frame(Self::modal_frame(ctx, 22))
+            .show(ctx, |ui| {
+                ui.set_width(460.0);
+                ui.label(RichText::new("Apps are still being installed").font(semibold(18.0)));
+                ui.add_space(4.0);
+                ui.label(
+                    "If ForgeDock closes now, a setup that is already running finishes by itself. \
+                     Downloads stop, and apps that are waiting are not installed.",
+                );
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    if widgets::primary_button(ui, "Keep installing", true).clicked() {
+                        answer = Some(false);
+                    }
+                    if widgets::ghost_button(ui, "Close ForgeDock").clicked() {
+                        answer = Some(true);
+                    }
+                });
+            });
+        if modal.should_close() && answer.is_none() {
+            answer = Some(false);
+        }
+        if let Some(close) = answer {
+            self.close_asked = false;
+            self.close_confirmed = close;
+            if close {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
     }
@@ -813,11 +926,25 @@ impl App {
     }
 }
 
+/// The latest setup log of an app.
+fn newest_log(dir: &std::path::Path, id: &str) -> Option<std::path::PathBuf> {
+    std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .filter(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with(&format!("{id}-"))
+        })
+        .max_by_key(|e| e.metadata().and_then(|m| m.modified()).ok())
+        .map(|e| e.path())
+}
+
 /// Height of one row of the queue panel.
 const ROW_H: f32 = 30.0;
 
 /// A left-aligned cell of fixed width.
-fn fixed(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
+fn fixed<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
     ui.allocate_ui_with_layout(
         vec2(width, 20.0),
         egui::Layout::left_to_right(egui::Align::Center),
@@ -825,7 +952,35 @@ fn fixed(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
             ui.set_width(width);
             add(ui)
         },
-    );
+    )
+    .inner
+}
+
+fn small_button(ui: &mut Ui, text: &str) -> bool {
+    ui.add(
+        egui::Button::new(text)
+            .min_size(vec2(0.0, 22.0))
+            .corner_radius(CornerRadius::same(7)),
+    )
+    .clicked()
+}
+
+/// How the only app in the queue ended.
+fn single_text(name: &str, op: Op, stage: &Stage) -> String {
+    let what = if op == Op::Update {
+        "updated"
+    } else {
+        "installed"
+    };
+    match stage {
+        Stage::Done(note) if note.is_empty() => format!("{name} is {what}."),
+        Stage::Done(note) => format!("{name} is {what}: {note}."),
+        Stage::Failed(why) => format!(
+            "{name} was not {what}: {}",
+            why.lines().next().unwrap_or_default()
+        ),
+        _ => format!("{name} was not {what}: cancelled."),
+    }
 }
 
 struct RowView {
@@ -838,6 +993,8 @@ struct RowView {
     done: u64,
     total: u64,
     own_window: bool,
+    /// Options were picked in the install panel.
+    chosen: bool,
 }
 
 fn stage_text(r: &RowView) -> String {

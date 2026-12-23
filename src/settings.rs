@@ -110,16 +110,34 @@ impl Dirs {
 
 impl Settings {
     pub fn load(dirs: &Dirs) -> Settings {
-        std::fs::read_to_string(dirs.root.join("settings.json"))
-            .ok()
-            .and_then(|t| serde_json::from_str(&t).ok())
-            .unwrap_or_default()
+        let file = dirs.root.join("settings.json");
+        for _ in 0..5 {
+            match std::fs::read(&file) {
+                Ok(bytes) => {
+                    return serde_json::from_slice(&bytes).unwrap_or_else(|_| {
+                        // Kept for a look; the next save would replace it.
+                        let _ = std::fs::copy(&file, dirs.root.join("settings.damaged.json"));
+                        Settings::default()
+                    });
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => break,
+                // Another program (a backup, a virus scanner) has it open.
+                Err(_) => std::thread::sleep(std::time::Duration::from_millis(60)),
+            }
+        }
+        Settings::default()
     }
 
     pub fn save(&self, dirs: &Dirs) -> Result<(), String> {
         std::fs::create_dir_all(&dirs.root).map_err(|e| e.to_string())?;
         let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        std::fs::write(dirs.root.join("settings.json"), json)
+        // In one step, so that a crash or a full disk cannot leave half a file.
+        let (file, new) = (
+            dirs.root.join("settings.json"),
+            dirs.root.join("settings.json.new"),
+        );
+        std::fs::write(&new, json)
+            .and_then(|()| std::fs::rename(&new, &file))
             .map_err(|e| format!("Could not save settings: {e}"))
     }
 
@@ -150,6 +168,30 @@ pub fn dir_size(dir: &Path) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_damaged_file_is_kept_and_saving_replaces_in_one_step() {
+        let root = std::env::temp_dir().join(format!("forgedock-settings-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let dirs = Dirs {
+            root: root.clone(),
+            downloads: root.clone(),
+        };
+        assert_eq!(Settings::load(&dirs), Settings::default());
+        let s = Settings {
+            check_at_start: false,
+            ..Default::default()
+        };
+        s.save(&dirs).unwrap();
+        s.save(&dirs).unwrap();
+        assert_eq!(Settings::load(&dirs), s);
+        assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1, "no remains");
+        std::fs::write(root.join("settings.json"), b"{\"check_at").unwrap();
+        assert_eq!(Settings::load(&dirs), Settings::default());
+        let kept = std::fs::read(root.join("settings.damaged.json")).unwrap();
+        assert_eq!(kept, b"{\"check_at");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn defaults_and_round_trip() {

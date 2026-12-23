@@ -934,15 +934,17 @@ pub fn download(
         .size
         .map(|s| s.saturating_add(1024))
         .unwrap_or(UNKNOWN_SIZE_CAP);
-    let got = net::download_with(
+    let got = net::download_retrying(
         http,
         &file.url,
         &*first_ok,
         &*redirect_ok,
         &dest,
         cap,
+        file.size,
         progress,
         cancel,
+        std::time::Duration::from_secs(2),
     )
     .map_err(|e| e.to_string())?;
     let fail = |msg: String| {
@@ -1139,12 +1141,22 @@ pub fn extract_portable(
     })();
     match result {
         Ok(rel) => {
-            if target.exists() {
-                std::fs::remove_dir_all(&target)
-                    .map_err(|err| io("Could not replace the older copy (is it running?)", err))?;
+            // The older copy is moved aside whole or not at all, so one that
+            // is running is never left half deleted.
+            let older = apps_root.join(format!("{}.old", e.id));
+            let moved = set_aside(&target, &older)
+                .map_err(|err| io("Could not replace the older copy (is it running?)", err))
+                .and_then(|()| {
+                    std::fs::rename(&staging, &target).map_err(|err| {
+                        let _ = std::fs::rename(&older, &target);
+                        io("Could not move the new copy in place", err)
+                    })
+                });
+            if let Err(err) = moved {
+                let _ = std::fs::remove_dir_all(&staging);
+                return Err(err);
             }
-            std::fs::rename(&staging, &target)
-                .map_err(|err| io("Could not move the new copy in place", err))?;
+            let _ = std::fs::remove_dir_all(&older);
             Ok(target.join(rel))
         }
         Err(err) => {
@@ -1152,6 +1164,18 @@ pub fn extract_portable(
             Err(err)
         }
     }
+}
+
+/// Renames `dir` (when there is one) to `aside`, clearing an earlier `aside`.
+/// Windows refuses while a program in it is running or a file is open.
+fn set_aside(dir: &Path, aside: &Path) -> std::io::Result<()> {
+    if !dir.exists() {
+        return Ok(());
+    }
+    if aside.exists() {
+        std::fs::remove_dir_all(aside)?;
+    }
+    std::fs::rename(dir, aside)
 }
 
 /// The first file named `exe` (any case), breadth first, at most `depth`
@@ -1211,8 +1235,10 @@ pub fn remove_portable(apps_root: &Path, e: &Entry, shortcut: Option<&Path>) -> 
     if !dir.join(PORTABLE_MANIFEST).is_file() {
         return Err("This folder was not made by ForgeDock; it is left alone.".into());
     }
-    std::fs::remove_dir_all(&dir)
+    let aside = apps_root.join(format!("{}.old", e.id));
+    set_aside(&dir, &aside)
         .map_err(|err| format!("Could not delete {} (is it running?): {err}", dir.display()))?;
+    let _ = std::fs::remove_dir_all(&aside);
     if let Some(lnk) = shortcut {
         let _ = std::fs::remove_file(lnk);
     }

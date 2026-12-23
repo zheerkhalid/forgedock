@@ -653,9 +653,10 @@ impl App {
             CDialog::Run {
                 id,
                 path,
+                sha256,
                 signature,
                 quick,
-            } => self.confirm_run(ctx, id, path, signature, quick),
+            } => self.confirm_run(ctx, id, path, sha256, signature, quick),
             CDialog::Uninstall { id } => self.confirm_c_uninstall(ctx, id),
         };
         if self.c_dialog.is_none() {
@@ -879,6 +880,7 @@ impl App {
         ctx: &egui::Context,
         id: String,
         path: std::path::PathBuf,
+        sha256: Option<String>,
         signature: crate::signature::Signature,
         quick: bool,
     ) -> Option<CDialog> {
@@ -905,7 +907,16 @@ impl App {
                     &[
                         ("File", path.display().to_string()),
                         ("Size", human_size(size)),
-                        ("Checks", "Size and published SHA-256 match".into()),
+                        (
+                            "Checks",
+                            if sha256.is_some() {
+                                "Size and published SHA-256 match".into()
+                            } else if e.signer.trim().is_empty() {
+                                "Size matches; no SHA-256 is published".into()
+                            } else {
+                                "No SHA-256 is published; the signature is checked".into()
+                            },
+                        ),
                     ],
                 );
                 ui.horizontal(|ui| {
@@ -963,19 +974,16 @@ impl App {
             decision = Some(false);
         }
         match decision {
-            Some(true) => {
-                self.c_run_installer(&id, &path, quick);
-                None
-            }
+            Some(true) if self.c_run_installer(ctx, &id, &path, sha256.as_deref(), quick) => None,
             Some(false) => {
-                if verdict.is_err() {
-                    let _ = std::fs::remove_file(&path);
-                }
+                let _ = std::fs::remove_file(&path);
                 None
             }
-            None => Some(CDialog::Run {
+            // Not now: the question stays until it can run.
+            _ => Some(CDialog::Run {
                 id,
                 path,
+                sha256,
                 signature,
                 quick,
             }),

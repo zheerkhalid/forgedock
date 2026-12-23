@@ -1,17 +1,16 @@
 //! Quiet installs, updates and removals in the window: the install options
 //! panel, running the setup without windows, and reporting the result.
 
-use super::app::{App, AppState, InstallDialog, InstallPlan, Job, JobKind, Msg};
+use super::app::{App, AppState, InstallDialog, InstallPlan, Msg};
 use super::theme::{pal_ctx, semibold, Icon};
 use super::widgets;
-use crate::actions::{self, Launch};
+use crate::actions;
 use crate::installed;
+use crate::queue::{Op, Scope};
 use crate::quiet;
 use crate::selfupdate::ShellSetupRunner;
 use eframe::egui::{self, vec2, Align, Layout, RichText};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64};
-use std::sync::Arc;
 use std::time::Duration;
 
 use crate::batch::wait_registry;
@@ -27,7 +26,7 @@ impl App {
 
     pub(super) fn open_install_dialog(&mut self, id: &str) {
         let Some(app) = self.find_app(id) else { return };
-        if self.jobs.contains_key(id) {
+        if self.queued(Scope::Forge, id) {
             return;
         }
         let quiet = app.silent.is_some();
@@ -120,184 +119,20 @@ impl App {
         }
         match decision {
             Some(true) => {
-                let id = dlg.id.clone();
-                self.install_plans.insert(
-                    id.clone(),
-                    InstallPlan {
-                        quiet: dlg.quiet && can_quiet,
-                        tasks: dlg.selected.clone(),
-                    },
+                let plan = InstallPlan {
+                    quiet: dlg.quiet && can_quiet,
+                    tasks: dlg.selected.clone(),
+                };
+                self.enqueue_with(
+                    ctx,
+                    Scope::Forge,
+                    &[dlg.id.clone()],
+                    Op::Install,
+                    Some(plan),
                 );
-                self.start_job(ctx, &id, JobKind::Install);
-                if !self.jobs.contains_key(&id) {
-                    self.install_plans.remove(&id);
-                }
             }
             Some(false) => {}
             None => self.install_dialog = Some(dlg),
-        }
-    }
-
-    // ----------------------------------------------------------------------------------
-    // Running the setup
-    // ----------------------------------------------------------------------------------
-
-    /// Whether the downloaded setup of `id` runs without windows.
-    pub(super) fn quiet_wanted(&self, id: &str, kind: JobKind) -> bool {
-        let known = self.find_app(id).is_some_and(|a| a.silent.is_some());
-        known
-            && match kind {
-                JobKind::Install => self.install_plans.get(id).is_some_and(|p| p.quiet),
-                JobKind::Update => self.settings.quiet_updates,
-                JobKind::Portable => false,
-            }
-    }
-
-    pub(super) fn run_quiet(
-        &mut self,
-        id: &str,
-        kind: JobKind,
-        setup: PathBuf,
-        asset: crate::github::Asset,
-    ) {
-        let Some(app) = self.find_app(id) else { return };
-        let Some(silent) = app.silent.clone() else {
-            return;
-        };
-        if let Err(e) = actions::installer_launch(&setup) {
-            self.toast(e, true);
-            return;
-        }
-        let logs = self.logs_dir();
-        let _ = std::fs::create_dir_all(&logs);
-        let plan = self.install_plans.remove(id);
-        let (args, log) = match kind {
-            JobKind::Install => {
-                let log = quiet::log_path(&logs, id, "install");
-                let tasks = plan.map(|p| p.tasks).unwrap_or_default();
-                (
-                    quiet::install_args(&silent, &app.install_options, &tasks, &log),
-                    log,
-                )
-            }
-            _ => {
-                let log = quiet::log_path(&logs, id, "update");
-                (quiet::update_args(&silent, &log), log)
-            }
-        };
-        // An app that is open is closed by its setup and opened again after.
-        let exe = self
-            .installed
-            .get(id)
-            .and_then(|inst| installed::open_launch(inst, &app.assets.exe).ok())
-            .map(|l| PathBuf::from(l.file));
-        let was_running = exe
-            .as_ref()
-            .is_some_and(|e| !quiet::running_from(e).is_empty());
-        if was_running && kind == JobKind::Update {
-            if let Some(why) = quiet::blocked_while_running(&silent, &app.name) {
-                self.toast(why, true);
-                return;
-            }
-        }
-        self.jobs.insert(
-            id.to_string(),
-            Job {
-                kind,
-                progress: Arc::new(AtomicU64::new(0)),
-                total: 0,
-                cancel: Arc::new(AtomicBool::new(false)),
-                installing: true,
-                asset: None,
-            },
-        );
-        let tx = self.tx.clone();
-        let id = id.to_string();
-        let detect = app.detect.clone();
-        let want = self.releases.get(&id).map(|r| r.version());
-        let before = self.installed.get(&id).map(|i| i.version.clone());
-        let name = app.name.clone();
-        std::thread::spawn(move || {
-            let mut result = quiet::run_verified(&ShellSetupRunner, &setup, &asset, &args, &log);
-            if result.is_ok() {
-                // The setup has ended; its uninstall entry tells what is there now.
-                let ok = wait_registry(Duration::from_secs(20), |entries| {
-                    match installed::find(entries, &detect) {
-                        Some(found) => match (&want, &before) {
-                            (Some(w), _) => !crate::version::is_newer(w, &found.version),
-                            (None, Some(b)) => found.version != *b,
-                            (None, None) => true,
-                        },
-                        None => false,
-                    }
-                });
-                if !ok {
-                    result = Err(format!(
-                        "the setup finished, but {name} does not show up with the new version"
-                    ));
-                }
-            }
-            let relaunch = (result.is_ok() && was_running).then_some(exe).flatten();
-            let _ = tx.send(Msg::Installed {
-                id,
-                kind,
-                result,
-                relaunch,
-                log,
-            });
-        });
-    }
-
-    pub(super) fn quiet_done(
-        &mut self,
-        id: &str,
-        kind: JobKind,
-        result: Result<(), String>,
-        relaunch: Option<PathBuf>,
-        log: PathBuf,
-    ) {
-        self.jobs.remove(id);
-        self.registry = installed::scan();
-        self.recompute_installed();
-        let name = self
-            .find_app(id)
-            .map(|a| a.name)
-            .unwrap_or_else(|| id.to_string());
-        match result {
-            Ok(()) => {
-                let version = self
-                    .installed
-                    .get(id)
-                    .map(|i| i.version.clone())
-                    .unwrap_or_default();
-                let what = if kind == JobKind::Update {
-                    "updated to"
-                } else {
-                    "installed,"
-                };
-                self.toast(format!("{name} {what} version {version}."), false);
-                if let Some(exe) = relaunch {
-                    // The setup may have opened it again already.
-                    if quiet::running_from(&exe).is_empty() {
-                        let launch = Launch {
-                            file: exe.display().to_string(),
-                            params: String::new(),
-                        };
-                        if let Err(e) = actions::run(&launch) {
-                            self.toast(e, true);
-                        }
-                    }
-                }
-                let _ = std::fs::remove_file(&log);
-            }
-            Err(e) => {
-                let title = if kind == JobKind::Update {
-                    format!("{name} was not updated")
-                } else {
-                    format!("{name} was not installed")
-                };
-                self.failure = Some((title, e, Some(log)));
-            }
         }
     }
 
@@ -316,16 +151,21 @@ impl App {
             .iter()
             .filter(|a| self.state(a) == AppState::Update && a.silent.is_some())
             .filter(|a| a.needs_forgedock(crate::VERSION).is_none())
-            .filter(|a| self.forge_pick(&a.id) == Some(crate::queue::Op::Update))
+            .filter(|a| self.forge_pick(&a.id) == Some(Op::Update))
             .map(|a| a.id.clone())
             .collect();
+        // Each version once: one that failed (the app was open, say) waits
+        // for the user or the next start instead of failing at every check.
+        let ids: Vec<String> = ids
+            .into_iter()
+            .filter(|id| {
+                let version = self.releases.get(id).map(|r| r.version());
+                self.auto_tried
+                    .insert((id.clone(), version.unwrap_or_default()))
+            })
+            .collect();
         // One at a time, through the queue.
-        self.enqueue(
-            ctx,
-            crate::queue::Scope::Forge,
-            &ids,
-            crate::queue::Op::Update,
-        );
+        self.enqueue(ctx, Scope::Forge, &ids, Op::Update);
     }
 
     // ----------------------------------------------------------------------------------
@@ -392,28 +232,78 @@ impl App {
     // Other free apps: the publishers' documented quiet switches
     // ----------------------------------------------------------------------------------
 
-    pub(super) fn c_install_quietly(&mut self, e: &crate::community::Entry, path: &Path) {
+    /// Runs a checked installer after the user said yes, and waits for it: no
+    /// other setup starts meanwhile. False when it cannot start now.
+    pub(super) fn c_run_installer(
+        &mut self,
+        ctx: &egui::Context,
+        id: &str,
+        path: &Path,
+        sha256: Option<&str>,
+        quick: bool,
+    ) -> bool {
+        let Some(e) = self.c_entry(id) else {
+            return true;
+        };
         if self.refuse_while_self_updating() || self.refuse_while_queue() {
-            return;
+            return false;
         }
-        let launch = match crate::community::installer_launch(e, path, true) {
+        if !self.c_installing.is_empty() || !self.uninstalling.is_empty() {
+            self.toast(
+                "Another installer or uninstaller is still running. Run this one when it has \
+                 finished.",
+                true,
+            );
+            return false;
+        }
+        let launch = match crate::community::installer_launch(&e, path, quick) {
             Ok(l) => l,
-            Err(err) => return self.toast(err, true),
+            Err(err) => {
+                self.toast(err, true);
+                return true;
+            }
         };
         let msi = launch.file.to_ascii_lowercase().ends_with("msiexec.exe");
         self.c_installing.insert(e.id.clone());
         let tx = self.tx.clone();
-        let id = e.id.clone();
+        let ctx = ctx.clone();
+        let (path, sha256) = (path.to_path_buf(), sha256.map(str::to_string));
+        let (id, name, signer) = (e.id.clone(), e.name.clone(), e.signer.clone());
         std::thread::spawn(move || {
-            let result =
-                crate::selfupdate::run_and_wait_raw(Path::new(&launch.file), &launch.params)
-                    .and_then(|code| quiet::other_installer_ok(code, msi));
-            let _ = tx.send(Msg::CInstalled(id, result));
+            let run = || {
+                let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                // What was checked is what runs: nobody can change the file now.
+                let _lock = crate::selfupdate::lock_checked(&path, size, sha256.as_deref())?;
+                crate::signature::judge(&crate::signature::check(&path), &signer)?;
+                let code =
+                    crate::selfupdate::run_and_wait_raw(Path::new(&launch.file), &launch.params)?;
+                if quick || msi {
+                    quiet::other_installer_ok(code, msi)
+                } else if code == 0 {
+                    Ok(())
+                } else {
+                    Err(format!(
+                        "the setup ended with code {code} (it may have been cancelled)"
+                    ))
+                }
+            };
+            let result = run();
+            let _ = std::fs::remove_file(&path);
+            let _ = tx.send(Msg::CInstalled(id, result, quick));
+            ctx.request_repaint();
         });
-        self.toast(format!("Installing {} quietly…", e.name), false);
+        self.toast(
+            if quick {
+                format!("Installing {name} quietly…")
+            } else {
+                format!("The {name} installer is opening. Finish the steps there.")
+            },
+            false,
+        );
+        true
     }
 
-    pub(super) fn c_install_done(&mut self, id: &str, result: Result<(), String>) {
+    pub(super) fn c_install_done(&mut self, id: &str, result: Result<(), String>, quick: bool) {
         self.c_installing.remove(id);
         self.registry = installed::scan();
         self.recompute_installed();
@@ -429,6 +319,8 @@ impl App {
                 format!("The {name} installer finished; it may take a moment to show up."),
                 false,
             ),
+            // Its own window has told the user why.
+            Err(e) if !quick => self.toast(format!("{name}: {e}"), true),
             Err(e) => self.failure = Some((format!("{name} was not installed"), e, None)),
         }
     }

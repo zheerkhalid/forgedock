@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.5.0] - 2026-12-23
+
+### Added
+- **Cancel a download in the queue.** An app that is downloading can be cancelled like one that waits, in the queue panel and on its card; the next app starts at once. A setup that has started always runs to its end.
+- **Try again and Details** for apps that failed or were cancelled, right in the queue panel. Details shows the full reason and opens the setup's log folder. The options picked for the app are kept.
+- **A download that breaks off is tried again** by itself, up to two more times, before it is reported as failed. This covers the Forge apps and the Other free apps.
+- **ForgeDock asks before it closes** while apps are still being installed, because the ones that wait would be dropped.
+
+### Changed
+- **Every install and update goes through the queue**, single ones too. Before, two installs started one after the other could run their setups side by side. An installer of the Other free apps is waited for as well, and nothing else starts meanwhile.
+- **A Forge setup without a published SHA-256 is refused**, as ForgeDock's own updates already were. Every current release has one.
+- "Update the apps automatically" tries each new version once, instead of failing again at every check when an app is open.
+
+### Fixed
+- An installer of the Other free apps is checked again right before it runs and cannot be changed while it runs, as was already the case for the Forge apps and the queue.
+- The question before such an installer runs said that the published SHA-256 matched even for a publisher that gives none (SumatraPDF). It now says that the signature is checked instead.
+- Saving a portable ZIP again replaced the file in your folder before the new download was checked, and deleted it when the download failed. The old file now stays until the new one has passed.
+- Downloaded setups stayed on disk after an install, and after ForgeDock was closed in the middle of a download. They are deleted after use, and leftovers older than a day are cleared at the start.
+- Updating or removing a portable copy of the Other free apps while it was running deleted some of its files and then stopped, which left it broken. It is now replaced or removed whole, or not touched.
+- HostForge, TintForge and GlyphForge had no icon without an internet connection.
+- "Clear cache" could delete the files of a running queue.
+- A damaged settings file is kept as `settings.damaged.json` instead of being lost, and settings are saved in one step, so a crash or a full disk cannot leave half a file.
+
 ## [1.4.1] - 2026-12-21
 
 ### Fixed

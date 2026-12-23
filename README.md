@@ -17,7 +17,7 @@ Browse the apps with descriptions, screenshots and specifications, install them 
 </p>
 
 <p>
-  <img alt="Apps" src="https://img.shields.io/badge/apps-27%20available-6366F1?style=flat-square" />
+  <img alt="Apps" src="https://img.shields.io/badge/apps-30%20available-6366F1?style=flat-square" />
   <img alt="Source" src="https://img.shields.io/badge/downloads-GitHub%20releases%20only-10C98F?style=flat-square" />
   <img alt="Setup and portable" src="https://img.shields.io/badge/setup%20%2B%20portable-no%20runtimes-10C98F?style=flat-square" />
   <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-10C98F?style=flat-square" />
@@ -67,7 +67,7 @@ Browse the apps with descriptions, screenshots and specifications, install them 
 
 ### ⬇️ Install and update
 - **Install** with the setup's own options (shortcuts, start with Windows, Explorer menu…) and **quietly**, without setup windows, or with the normal setup
-- **Install several at once**: tick apps (or **Select all**) and press **Install N selected**; they install one at a time, quietly, each Forge app with its setup's default options, with a queue panel that shows every app's progress
+- **Install several at once**: tick apps (or **Select all**) and press **Install N selected**; they install one at a time, quietly, each Forge app with its setup's default options, with a queue panel that shows every app's progress, cancels a download and tries a failed app again
 - **Update** when a newer version is out, and **Update all**, one at a time, quietly and keeping your install options
 - **Portable ZIP** download to a folder of your choice
 - Open an installed app, or uninstall it (quietly) after a confirmation
@@ -117,6 +117,9 @@ Browse the apps with descriptions, screenshots and specifications, install them 
 | [PDFKitForge](https://github.com/zheerkhalid/pdfkitforge) | Read, comment, fill, sign, merge, compress, protect, redact and OCR PDFs, offline |
 | [ArchiveForge](https://github.com/zheerkhalid/archiveforge) | Open, extract and create zip, 7z, RAR, tar and ISO archives, safely |
 | [PlayForge](https://github.com/zheerkhalid/playforge) | Classic media player on libmpv: docked panels, options tree, every key remappable |
+| [HostForge](https://github.com/zheerkhalid/hostforge) | Your servers, one double-click away |
+| [TintForge](https://github.com/zheerkhalid/tintforge) | See how Windows will look before you change it |
+| [GlyphForge](https://github.com/zheerkhalid/glyphforge) | See your fonts write Kurdish, Arabic and Persian, properly |
 
 ## 🌍 Other free apps
 
@@ -162,6 +165,9 @@ A separate section in the left bar lists free software **made by other people**,
 <tr>
 <td width="50%" align="center"><b>App page</b><br><img src="docs/screenshots/app-page.png" alt="App page" /></td>
 <td width="50%" align="center"><b>Screenshot gallery</b><br><img src="docs/screenshots/gallery.png" alt="Gallery" /></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><b>Several apps, one after the other</b><br><img src="docs/screenshots/queue.png" alt="Install queue" /></td>
 </tr>
 <tr>
 <td width="50%" align="center"><b>Installed</b><br><img src="docs/screenshots/installed.png" alt="Installed" /></td>
@@ -223,7 +229,7 @@ Add `--beta` to include pre-releases.
 - **Installed apps** are found from Windows' own list of installed programs.
 - **Installing** shows the setup's own options (read from each app's Inno Setup script by [`scripts/install_options.py`](scripts/install_options.py) into the catalogue's `install_options`), then runs the setup quietly: `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /TASKS=<your choices> /LOG=<file>`. ForgeDock waits for it, checks Windows' list of installed programs and reports success, or the reason and the end of the setup log. Untick "Install quietly" to get the normal setup windows instead.
 - **Updating** an app runs the new setup the same way without `/TASKS`, so the options picked at the first install stay. An open app is closed by its setup and opened again afterwards. Settings has "Install app updates quietly" (on) and "Update the apps automatically" (off: nothing is installed without a click unless you turn it on).
-- **Several at once** go into a queue that runs one setup at a time, never two side by side; a failure is reported and the next app starts; waiting apps can be cancelled. "Update all" and automatic updates use the same queue. ForgeDock never updates itself in the middle of a queue.
+- **Several at once** go into a queue that runs one setup at a time, never two side by side; a failure is reported and the next app starts; waiting apps and a download can be cancelled, and a failed app can be tried again. Single installs, "Update all" and automatic updates use the same queue. A download that breaks off is started again up to two times. A setup without a published SHA-256 is refused. ForgeDock asks before it closes while apps are being installed. ForgeDock never updates itself in the middle of a queue.
 - **Uninstalling** runs the app's own uninstaller quietly (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`) or, if you untick that, with its windows.
 - **An app can require a newer ForgeDock**: a catalogue entry with `"min_forgedock": "1.4.0"` shows *Update ForgeDock to install this* on older copies.
 
@@ -231,7 +237,7 @@ Good to know:
 
 - The Other free apps section was tested with a stand-in for the network and a fake installer runner, and its version checks and signature checks against the real sources; no third-party installer was run while building it.
 - Downloading, version checks and installed-app detection have been tested by running them; the Install, Update and Uninstall buttons have not yet been clicked through by hand.
-- The install queue was tested with a fake runner (order, one at a time, failures, cancelling, apps added while it runs) and in demo mode; the seven apps added in 1.4.0 were downloaded and checked (version, SHA-256, signer) against their real sources, but none of their installers was run.
+- The install queue was tested with a fake runner (order, one at a time, failures, cancelling, also during a download, apps added while it runs) and in demo mode; the seven apps added in 1.4.0 were downloaded and checked (version, SHA-256, signer) against their real sources, but none of their installers was run.
 - Quiet installs were tested with golden command lines built from the real apps' setup scripts, a fake installer runner for Inno's failure exit codes, and one real run of a throwaway two-task Inno setup (installed per user into a temporary folder with `/TASKS=extras,!extras\sub`, updated without `/TASKS` and uninstalled quietly, leaving nothing behind). None of the Forge apps' real setups were run while building it.
 - ForgeDock's self-update was tested with a stand-in for GitHub and a fake installer runner, and by swapping real copies of the EXE in temporary portable folders (including a broken new EXE, one that never starts properly, a wrong checksum, a wrong signer, an interrupted download and an older version offered). One portable copy was updated end to end from the real 1.3.0 release. The silent setup path has not been run on a real installation yet.
 

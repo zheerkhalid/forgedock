@@ -79,6 +79,8 @@ pub(super) enum CDialog {
     Run {
         id: String,
         path: PathBuf,
+        /// The checksum the publisher gives, if any.
+        sha256: Option<String>,
         signature: Signature,
         quick: bool,
     },
@@ -90,6 +92,7 @@ pub(super) enum CDialog {
 pub(super) enum CReady {
     Installer {
         path: PathBuf,
+        sha256: Option<String>,
         signature: Signature,
         quick: bool,
     },
@@ -99,23 +102,11 @@ pub(super) enum CReady {
     },
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum JobKind {
-    Install,
-    Update,
-    Portable,
-}
-
+/// A download in progress.
 pub(super) struct Job {
-    pub kind: JobKind,
     pub progress: Arc<AtomicU64>,
     pub total: u64,
     pub cancel: Arc<AtomicBool>,
-    /// Downloaded; the setup now runs without windows.
-    pub installing: bool,
-    /// The release file being downloaded (size and SHA-256 are checked
-    /// again, under a lock, right before a quiet setup runs).
-    pub asset: Option<crate::github::Asset>,
 }
 
 /// The install options panel of a Forge app.
@@ -125,7 +116,7 @@ pub(super) struct InstallDialog {
     pub selected: Vec<String>,
 }
 
-/// What the user chose in the install panel, used once the download is in.
+/// What the user chose in the install panel.
 #[derive(Clone)]
 pub(super) struct InstallPlan {
     pub quiet: bool,
@@ -208,7 +199,8 @@ pub(super) enum Msg {
     ReleasesDone,
     Registry(Vec<RegEntry>),
     Image(String, Option<egui::ColorImage>),
-    JobDone(String, JobKind, Result<PathBuf, String>),
+    /// A portable ZIP was saved.
+    JobDone(String, Result<PathBuf, String>),
     CCatalog(Box<community::Catalog>, Source),
     CLatest {
         id: String,
@@ -221,16 +213,9 @@ pub(super) enum Msg {
     SelfSetupReady(Result<PathBuf, String>),
     SelfStaged(Result<(), String>),
     SelfSwapDone(Result<(), String>),
-    /// A quiet setup finished; `relaunch` is the app to start again.
-    Installed {
-        id: String,
-        kind: JobKind,
-        result: Result<(), String>,
-        relaunch: Option<PathBuf>,
-        log: PathBuf,
-    },
     Uninstalled(String, Result<(), String>),
-    CInstalled(String, Result<(), String>),
+    /// ...and whether it ran without windows.
+    CInstalled(String, Result<(), String>, bool),
 }
 
 struct Toast {
@@ -309,7 +294,11 @@ pub struct App {
     pub(super) self_mark: Option<String>,
     /// Quiet installs, updates and removals.
     pub(super) install_dialog: Option<InstallDialog>,
-    pub(super) install_plans: HashMap<String, InstallPlan>,
+    /// Updates ForgeDock already tried by itself: app and version.
+    pub(super) auto_tried: HashSet<(String, String)>,
+    /// Closing was asked for while the queue runs; and it was confirmed.
+    pub(super) close_asked: bool,
+    pub(super) close_confirmed: bool,
     pub(super) confirm_quiet: bool,
     pub(super) uninstalling: HashSet<String>,
     pub(super) c_installing: HashSet<String>,
@@ -489,7 +478,9 @@ impl App {
             self_failed: None,
             self_mark: None,
             install_dialog: None,
-            install_plans: HashMap::new(),
+            auto_tried: HashSet::new(),
+            close_asked: false,
+            close_confirmed: false,
             confirm_quiet: true,
             uninstalling: HashSet::new(),
             c_installing: HashSet::new(),
@@ -519,6 +510,14 @@ impl App {
             app.recompute_installed();
         } else {
             app.registry = installed::scan();
+            let downloads = app.dirs.installers();
+            std::thread::spawn(move || {
+                // Left behind by a ForgeDock that was closed or cut off.
+                let day = Duration::from_secs(24 * 3600);
+                actions::clean_downloads(&downloads, day);
+                actions::clean_downloads(&downloads.join("other"), day);
+                actions::clean_downloads(&downloads.join("logs"), day * 30);
+            });
             app.winget = community::winget_path();
             app.recompute_installed();
             if options.screenshot.is_none() {
@@ -563,6 +562,10 @@ impl App {
                 self.demo_selection(crate::queue::Scope::Other);
             }
             "queue" => self.demo_queue(),
+            "queue-close" => {
+                self.demo_queue();
+                self.close_asked = true;
+            }
             "community-install" => {
                 self.tab = Tab::Community;
                 if self.community.get(arg).is_some() {
@@ -967,7 +970,7 @@ impl App {
                     };
                     self.images.insert(key, state);
                 }
-                Msg::JobDone(id, kind, result) => self.job_done(&id, kind, result),
+                Msg::JobDone(id, result) => self.job_done(&id, result),
                 Msg::CCatalog(cat, source) => {
                     self.community = Arc::new(*cat);
                     self.c_source = source;
@@ -992,15 +995,8 @@ impl App {
                 Msg::SelfSetupReady(result) => self.self_setup_ready(ctx, result),
                 Msg::SelfStaged(result) => self.self_staged(result),
                 Msg::SelfSwapDone(result) => self.self_swap_done(ctx, result),
-                Msg::Installed {
-                    id,
-                    kind,
-                    result,
-                    relaunch,
-                    log,
-                } => self.quiet_done(&id, kind, result, relaunch, log),
                 Msg::Uninstalled(id, result) => self.uninstall_done(&id, result),
-                Msg::CInstalled(id, result) => self.c_install_done(&id, result),
+                Msg::CInstalled(id, result, quick) => self.c_install_done(&id, result, quick),
             }
         }
     }
@@ -1022,12 +1018,9 @@ impl App {
         false
     }
 
-    pub(super) fn start_job(&mut self, ctx: &egui::Context, id: &str, kind: JobKind) {
+    /// Downloads the portable ZIP of a Forge app. Setups go through the queue.
+    fn save_portable(&mut self, ctx: &egui::Context, id: &str) {
         if self.jobs.contains_key(id) || self.refuse_while_self_updating() {
-            return;
-        }
-        // A portable ZIP is only saved; a setup waits for the queue.
-        if kind != JobKind::Portable && self.refuse_while_queue() {
             return;
         }
         let Some(app) = self.find_app(id) else { return };
@@ -1045,15 +1038,10 @@ impl App {
             );
             return;
         }
-        let asset_kind = if kind == JobKind::Portable {
-            AssetKind::Portable
-        } else {
-            AssetKind::Setup
-        };
         let asset = self
             .releases
             .get(id)
-            .and_then(|r| r.asset(&app, asset_kind))
+            .and_then(|r| r.asset(&app, AssetKind::Portable))
             .cloned();
         let (Some(asset), Some(repo)) = (asset, app.repo_name().map(str::to_string)) else {
             self.toast(
@@ -1065,18 +1053,11 @@ impl App {
             );
             return;
         };
-        let dir = if kind == JobKind::Portable {
-            self.settings.portable_dir(&self.dirs)
-        } else {
-            self.dirs.installers()
-        };
+        let dir = self.settings.portable_dir(&self.dirs);
         let job = Job {
-            kind,
             progress: Arc::new(AtomicU64::new(0)),
             total: asset.size,
             cancel: Arc::new(AtomicBool::new(false)),
-            installing: false,
-            asset: Some(asset.clone()),
         };
         let (progress, cancel) = (job.progress.clone(), job.cancel.clone());
         self.jobs.insert(id.to_string(), job);
@@ -1085,19 +1066,19 @@ impl App {
         let id = id.to_string();
         std::thread::spawn(move || {
             let result = actions::download_asset(&asset, &repo, &dir, &progress, &cancel);
-            let _ = tx.send(Msg::JobDone(id, kind, result));
+            let _ = tx.send(Msg::JobDone(id, result));
             ctx.request_repaint();
         });
     }
 
-    fn job_done(&mut self, id: &str, kind: JobKind, result: Result<PathBuf, String>) {
-        let asset = self.jobs.remove(id).and_then(|j| j.asset);
+    fn job_done(&mut self, id: &str, result: Result<PathBuf, String>) {
+        self.jobs.remove(id);
         let name = self
             .find_app(id)
             .map(|a| a.name)
             .unwrap_or_else(|| id.to_string());
         match result {
-            Ok(path) if kind == JobKind::Portable => {
+            Ok(path) => {
                 let folder = path
                     .parent()
                     .map(|p| p.display().to_string())
@@ -1107,21 +1088,6 @@ impl App {
                     .map(|f| f.to_string_lossy().to_string())
                     .unwrap_or_default();
                 self.toast(format!("Saved {file} to {folder}"), false);
-            }
-            Ok(path) if self.quiet_wanted(id, kind) => match asset {
-                Some(asset) => self.run_quiet(id, kind, path, asset),
-                None => self.toast(format!("{name}: the download was not checked."), true),
-            },
-            Ok(path) => {
-                self.install_plans.remove(id);
-                let started = actions::installer_launch(&path).and_then(|l| actions::run(&l));
-                match started {
-                    Ok(()) => self.toast(
-                        format!("The {name} installer is open. Finish the steps there."),
-                        false,
-                    ),
-                    Err(e) => self.toast(e, true),
-                }
             }
             Err(e) if e == net::NetError::Cancelled.to_string() => {
                 self.toast(format!("{name}: download cancelled."), false)
@@ -1134,19 +1100,13 @@ impl App {
         match action {
             Action::OpenPage(id) => self.page = Some(id),
             Action::Install(id) => self.open_install_dialog(&id),
-            Action::Update(id) => {
-                if self.queue_busy() {
-                    self.enqueue(
-                        ctx,
-                        crate::queue::Scope::Forge,
-                        &[id],
-                        crate::queue::Op::Update,
-                    );
-                } else {
-                    self.start_job(ctx, &id, JobKind::Update);
-                }
-            }
-            Action::Portable(id) => self.start_job(ctx, &id, JobKind::Portable),
+            Action::Update(id) => self.enqueue(
+                ctx,
+                crate::queue::Scope::Forge,
+                &[id],
+                crate::queue::Op::Update,
+            ),
+            Action::Portable(id) => self.save_portable(ctx, &id),
             Action::UpdateAll => {
                 let ids: Vec<String> = self
                     .catalog
@@ -1191,6 +1151,8 @@ impl App {
             Action::Cancel(id) => {
                 if let Some(job) = self.jobs.get(&id) {
                     job.cancel.store(true, Ordering::Relaxed);
+                } else if let Ok(mut q) = self.queue.lock() {
+                    q.cancel(crate::queue::Scope::Forge, &id);
                 }
             }
             Action::CInstall(id) => self.c_open_confirm(&id, false),
@@ -1343,6 +1305,9 @@ impl App {
             self.toast("Demo mode: nothing is downloaded or installed.", false);
             return;
         }
+        if self.refuse_while_self_updating() {
+            return;
+        }
         if method == Method::Winget {
             let result = self
                 .winget
@@ -1374,18 +1339,10 @@ impl App {
             );
             return;
         };
-        let kind = if method == Method::Portable {
-            JobKind::Portable
-        } else {
-            JobKind::Install
-        };
         let job = Job {
-            kind,
             progress: Arc::new(AtomicU64::new(0)),
             total: file.size.unwrap_or(0),
             cancel: Arc::new(AtomicBool::new(false)),
-            installing: false,
-            asset: None,
         };
         let (progress, cancel) = (job.progress.clone(), job.cancel.clone());
         self.c_jobs.insert(id.to_string(), job);
@@ -1412,6 +1369,7 @@ impl App {
                         let signature = crate::signature::check(&path);
                         Ok(CReady::Installer {
                             path,
+                            sha256: file.sha256.clone(),
                             signature,
                             quick,
                         })
@@ -1431,12 +1389,14 @@ impl App {
         match result {
             Ok(CReady::Installer {
                 path,
+                sha256,
                 signature,
                 quick,
             }) => {
                 self.c_dialog = Some(CDialog::Run {
                     id: id.to_string(),
                     path,
+                    sha256,
                     signature,
                     quick,
                 });
@@ -1456,27 +1416,6 @@ impl App {
                 self.toast(format!("{name}: download cancelled."), false)
             }
             Err(e) => self.toast(format!("{name}: {e}"), true),
-        }
-    }
-
-    /// Runs a checked installer after the user said yes.
-    pub(super) fn c_run_installer(&mut self, id: &str, path: &std::path::Path, quick: bool) {
-        let Some(e) = self.c_entry(id) else { return };
-        if self.refuse_while_queue() {
-            return;
-        }
-        if quick {
-            self.c_install_quietly(&e, path);
-            return;
-        }
-        let result = community::installer_launch(&e, path, quick)
-            .and_then(|l| community::Runner::run(&community::ShellRunner, &l));
-        match result {
-            Ok(()) => self.toast(
-                format!("The {} installer is open. Finish the steps there.", e.name),
-                false,
-            ),
-            Err(err) => self.toast(err, true),
         }
     }
 
@@ -2095,6 +2034,7 @@ impl eframe::App for App {
             self.self_tick(ctx);
         }
         self.queue_tick(ctx);
+        self.close_tick(ctx);
 
         // Installers and uninstallers run outside ForgeDock: look again now and then.
         if !self.demo && self.shot.is_none() {
@@ -2176,8 +2116,16 @@ impl eframe::App for App {
         for job in self.jobs.values().chain(self.c_jobs.values()) {
             job.cancel.store(true, Ordering::Relaxed);
         }
-        if let Ok(q) = self.queue.lock() {
-            q.stop.store(true, Ordering::Relaxed);
+        if let Ok(mut q) = self.queue.lock() {
+            q.stop_all();
+        }
+        // A ZIP half saved to the Downloads folder is removed by its thread.
+        let until = Instant::now() + Duration::from_secs(1);
+        let mut left = self.jobs.len();
+        while left > 0 && Instant::now() < until {
+            if let Ok(Msg::JobDone(..)) = self.rx.recv_timeout(Duration::from_millis(100)) {
+                left -= 1;
+            }
         }
     }
 }

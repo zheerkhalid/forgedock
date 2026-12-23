@@ -219,10 +219,11 @@ pub fn fetch_latest_of(http: &dyn net::Http, owner: &str, repo: &str) -> Result<
         "Accept: application/vnd.github+json",
         "X-GitHub-Api-Version: 2022-11-28",
     ];
-    let resp = net::get_with(http, &url, &headers, 2 << 20, &|u| u == url).map_err(|e| match e {
-        NetError::Unreachable(m) => ApiError::Offline(m),
-        other => ApiError::BadAnswer(other.to_string()),
-    })?;
+    let resp =
+        net::get_with(http, &url, &headers, 2 << 20, &|u| u == url).map_err(|e| match e {
+            NetError::Unreachable(m) => ApiError::Offline(m),
+            other => ApiError::BadAnswer(other.to_string()),
+        })?;
     classify(resp.status, resp.rate_remaining, resp.rate_reset)?;
     let text = String::from_utf8_lossy(&resp.body);
     parse_release_of(&text, owner, repo)

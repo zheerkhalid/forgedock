@@ -86,7 +86,9 @@ fn live_other_free_apps_latest_versions() {
             setup.checksum_from,
             latest.portable.as_ref().map(|p| &p.name)
         );
-        assert!(setup.sha256.is_some(), "{}", e.id);
+        // A publisher that gives no checksum must sign (the catalogue's rule).
+        let vouched = setup.sha256.is_some() || !e.signer.trim().is_empty();
+        assert!(vouched, "{}", e.id);
         assert!(setup.size.is_some(), "{}", e.id);
     }
 }

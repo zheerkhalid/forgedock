@@ -1,12 +1,12 @@
 //! The pages: Discover, an app's page, Installed, Updates, Settings, About.
 
-use super::app::{Action, App, AppState, JobKind, Source, Tab};
+use super::app::{Action, App, AppState, Source, Tab};
 use super::theme::{self, pal, regular, semibold, Icon};
 use super::widgets;
 use crate::actions::human_size;
 use crate::catalog::App as CatApp;
 use crate::github::{note_lines, AssetKind};
-use crate::queue::Scope;
+use crate::queue::{Scope, Stage};
 use crate::settings::ThemeChoice;
 use eframe::egui::{
     self, pos2, vec2, Align2, Color32, CornerRadius, Rect, RichText, Sense, Stroke, StrokeKind, Ui,
@@ -171,8 +171,6 @@ impl App {
             widgets::paint_badge(ui, base, &text, color);
         } else if self.uninstalling.contains(&app.id) {
             widgets::paint_badge(ui, base, "Removing…", p.accent);
-        } else if self.jobs.get(&app.id).is_some_and(|j| j.installing) {
-            widgets::paint_badge(ui, base, "Installing…", p.accent);
         } else if let Some(job) = self.jobs.get(&app.id) {
             let done = job.progress.load(std::sync::atomic::Ordering::Relaxed);
             let pct = (done as f32 / job.total.max(1) as f32 * 100.0).min(100.0);
@@ -210,28 +208,24 @@ impl App {
         let id = &app.id;
         if let Some((text, color)) = self.queue_badge(ui, Scope::Forge, id) {
             widgets::badge(ui, &text, color);
+            let can_stop = self.queue.lock().is_ok_and(|q| {
+                q.get(Scope::Forge, id)
+                    .is_some_and(|i| matches!(i.stage, Stage::Waiting | Stage::Downloading))
+            });
+            if can_stop && widgets::ghost_button(ui, "Cancel").clicked() {
+                self.pending.push(Action::Cancel(id.clone()));
+            }
             return;
         }
-        if self.uninstalling.contains(id) || self.jobs.get(id).is_some_and(|j| j.installing) {
-            let text = if self.uninstalling.contains(id) {
-                "Removing quietly…"
-            } else if self.jobs.get(id).is_some_and(|j| j.kind == JobKind::Update) {
-                "Updating quietly…"
-            } else {
-                "Installing quietly…"
-            };
+        if self.uninstalling.contains(id) {
             ui.add(egui::Spinner::new().size(16.0));
-            ui.label(RichText::new(text).color(p.muted));
+            ui.label(RichText::new("Removing quietly…").color(p.muted));
             return;
         }
         if let Some(job) = self.jobs.get(id) {
             let done = job.progress.load(std::sync::atomic::Ordering::Relaxed);
             let fraction = (done as f32 / job.total.max(1) as f32).min(1.0);
-            let what = match job.kind {
-                JobKind::Install => "Downloading installer",
-                JobKind::Update => "Downloading update",
-                JobKind::Portable => "Downloading ZIP",
-            };
+            let what = "Downloading ZIP";
             let bar = egui::ProgressBar::new(fraction)
                 .desired_width(250.0)
                 .desired_height(10.0)
@@ -851,8 +845,17 @@ impl App {
                     if widgets::ghost_button(ui, &Icon::DELETE.with("Clear cache")).clicked() {
                         if self.demo {
                             self.toast("Demo mode: nothing is deleted.", false);
-                        } else if !self.jobs.is_empty() {
-                            self.toast("Wait for the running downloads to finish first.", true);
+                        } else if !self.jobs.is_empty()
+                            || !self.c_jobs.is_empty()
+                            || !self.c_installing.is_empty()
+                            || !self.uninstalling.is_empty()
+                            || self.self_job.is_some()
+                            || self.queue_busy()
+                        {
+                            self.toast(
+                                "Wait for the running downloads and installs to finish first.",
+                                true,
+                            );
                         } else {
                             let _ = std::fs::remove_dir_all(self.dirs.cache());
                             let _ = std::fs::remove_dir_all(self.dirs.installers());

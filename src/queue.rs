@@ -3,8 +3,8 @@
 //! The queue holds what was asked for, in order, and the state of each item.
 //! One worker thread at a time takes the next waiting item, hands it to a
 //! [`Runner`] and records the result; a failure is noted and the next item
-//! starts. Setups therefore never run side by side. Waiting items can be
-//! cancelled; the item being installed always runs to its end.
+//! starts. Setups therefore never run side by side. Waiting items and a
+//! download can be cancelled; a setup that has started runs to its end.
 //!
 //! Everything here is plain data and logic; what an item actually does
 //! (download, check, run a setup) is the runner's business, so the tests use
@@ -59,6 +59,8 @@ pub struct Item<P> {
     pub total: u64,
     /// The installer shows its own windows (no documented quiet switch).
     pub own_window: bool,
+    /// Stops the download. A setup that has started is not touched.
+    pub cancel: Arc<AtomicBool>,
     pub payload: P,
 }
 
@@ -120,6 +122,8 @@ impl<P> Queue<P> {
         if self.contains_active(scope, id) {
             return false;
         }
+        // Tried again: the earlier result makes room for the new one.
+        self.items.retain(|i| !(i.scope == scope && i.id == id));
         self.next_seq += 1;
         self.items.push(Item {
             seq: self.next_seq,
@@ -131,6 +135,7 @@ impl<P> Queue<P> {
             progress: Arc::new(AtomicU64::new(0)),
             total: 0,
             own_window,
+            cancel: Arc::new(AtomicBool::new(false)),
             payload,
         });
         true
@@ -150,18 +155,30 @@ impl<P> Queue<P> {
             .find(|i| i.scope == scope && i.id == id)
     }
 
-    /// Cancels a waiting item. One already started is not touched.
+    /// Cancels a waiting item, or stops one that is still downloading. A setup
+    /// that has started is not touched.
     pub fn cancel(&mut self, scope: Scope, id: &str) -> bool {
-        match self
+        let Some(item) = self
             .items
             .iter_mut()
-            .find(|i| i.scope == scope && i.id == id && i.stage == Stage::Waiting)
-        {
-            Some(item) => {
-                item.stage = Stage::Cancelled;
-                true
-            }
-            None => false,
+            .find(|i| i.scope == scope && i.id == id && !i.stage.is_final())
+        else {
+            return false;
+        };
+        match item.stage {
+            Stage::Waiting => item.stage = Stage::Cancelled,
+            // The worker notices and ends the item.
+            Stage::Downloading => item.cancel.store(true, Ordering::Relaxed),
+            _ => return false,
+        }
+        true
+    }
+
+    /// ForgeDock closes: no further item starts and the download stops.
+    pub fn stop_all(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        for i in &self.items {
+            i.cancel.store(true, Ordering::Relaxed);
         }
     }
 
@@ -256,7 +273,8 @@ impl<P> Reporter<'_, P> {
 
 /// What the worker hands each item to.
 pub trait Runner<P> {
-    /// Does the work for one item: `Ok(note)` when it ended well.
+    /// Does the work for one item: `Ok(note)` when it ended well. `stop` ends
+    /// it early, until the setup has started.
     fn run(
         &self,
         item: &P,
@@ -283,7 +301,7 @@ pub fn work<P: Clone>(shared: &Shared<P>, runner: &dyn Runner<P>, changed: &dyn 
                         item.payload.clone(),
                         item.op,
                         item.progress.clone(),
-                        q.stop.clone(),
+                        item.cancel.clone(),
                     );
                     Some(job)
                 }
@@ -301,8 +319,10 @@ pub fn work<P: Clone>(shared: &Shared<P>, runner: &dyn Runner<P>, changed: &dyn 
         let result = runner.run(&payload, op, &progress, &stop, &report);
         if let Ok(mut q) = shared.lock() {
             if let Some(i) = q.by_seq(seq) {
+                let stopped = stop.load(Ordering::Relaxed) && i.stage != Stage::Installing;
                 i.stage = match result {
                     Ok(note) => Stage::Done(note),
+                    Err(_) if stopped => Stage::Cancelled,
                     Err(why) => Stage::Failed(why),
                 };
             }
@@ -409,6 +429,10 @@ mod tests {
         assert!(q.cancel(Scope::Other, "a"));
         assert_eq!(q.summary().cancelled, 1);
         assert!(q.busy());
+        // Trying an ended app again replaces its earlier result.
+        assert!(q.add(Scope::Other, "a", "A", Op::Install, false, ()));
+        assert_eq!(q.items.len(), 2);
+        assert!(q.cancel(Scope::Other, "a"));
         q.items[0].stage = Stage::Done(String::new());
         assert!(q.finished());
         q.clear_finished();
