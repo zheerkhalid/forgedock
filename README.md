@@ -13,7 +13,7 @@ Browse the apps with descriptions, screenshots and specifications, install them 
   <img alt="Platform" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows11&logoColor=white" />
   <img alt="Rust" src="https://img.shields.io/badge/Rust-stable-B7410E?style=for-the-badge&logo=rust&logoColor=white" />
   <img alt="License" src="https://img.shields.io/badge/License-MIT-6366F1?style=for-the-badge" />
-  <img alt="EXE size" src="https://img.shields.io/badge/EXE-5.9%20MB-EC4899?style=for-the-badge" />
+  <img alt="EXE size" src="https://img.shields.io/badge/EXE-6.9%20MB-EC4899?style=for-the-badge" />
 </p>
 
 <p>
