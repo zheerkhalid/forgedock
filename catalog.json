@@ -2196,8 +2196,8 @@
       "category": "Developer",
       "status": "available",
       "description": [
-        "An SSH client and host manager for Windows: save your servers once, then open each one in a tab with a double-click.",
-        "Every host keeps its own command history, so the command you ran last week is a click away. Files go over SFTP in the side panel, port forwarding is one switch, and snippets run in one tab or in all of them.",
+        "An SSH and file-transfer client for Windows: save your servers once, then open each one in a tab with a double-click.",
+        "Every host keeps its own command history, so the command you ran last week is a click away. Files move over SFTP, FTPS or FTP in two panes with drag and drop, a transfer queue that resumes, and folder synchronisation. Port forwarding is one switch, and snippets run in one tab or in all of them.",
         "Passwords, keys and history are encrypted on your PC with Windows DPAPI, with an optional master password. Server keys are checked strictly: a changed key stops the connection with a clear warning."
       ],
       "features": [
@@ -2210,8 +2210,9 @@
         "Multi-line snippets for one tab or every connected tab",
         "Keychain: generate Ed25519 or RSA keys, import OpenSSH and PuTTY keys",
         "Strict known-hosts checking with a fingerprint prompt and a loud changed-key warning",
-        "SFTP panel with drag and drop upload, download, rename and delete",
-        "Local and remote port forwarding",
+        "File transfer over SFTP, FTPS and FTP: two panes, drag and drop with Explorer, bookmarks, editing of server files",
+        "Transfer queue with pause, resume, retry and speed limits; compare and synchronise folders with a preview",
+        "Local, remote and dynamic (SOCKS5) port forwarding",
         "Import from ~/.ssh/config and PuTTY on request; encrypted backup and restore"
       ],
       "specs": {
@@ -2219,7 +2220,7 @@
         "language": "Rust",
         "licence": "MIT",
         "needs_admin": "No",
-        "size": "About 9 MB (EXE), 5 MB installer"
+        "size": "About 12 MB (EXE), 6 MB installer"
       },
       "repo": "zheerkhalid/hostforge",
       "accent": [
@@ -2230,6 +2231,8 @@
       "screenshots": [
         "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/terminal.png",
         "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/hosts.png",
+        "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/files.png",
+        "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/files-sync.png",
         "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/split.png",
         "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/sftp.png",
         "https://raw.githubusercontent.com/zheerkhalid/hostforge/main/docs/screenshots/hostkey.png",
