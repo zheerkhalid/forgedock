@@ -2418,6 +2418,83 @@
         "restart_applications": false,
         "use_previous_tasks": true
       }
+    },
+    {
+      "id": "printscanforge",
+      "name": "PrintScanForge",
+      "tagline": "Find out why the printer does not print. Scan a stack into one PDF.",
+      "category": "Productivity",
+      "status": "available",
+      "description": [
+        "A printer and scanner manager for Windows. Fix a printer checks the usual reasons why nothing prints (print service, offline switch, pauses, stuck documents, changed address, driver), explains each one in plain words and offers a button for it.",
+        "Scan with Windows drivers (WIA) or directly with network scanners (eSCL), put the pages in order, straighten and clean them, and save one searchable PDF. Print with a true preview, as a booklet or poster, copy both sides of a card on one page, and see all printers, queues and ink levels in one window.",
+        "First release: tested with simulated printers and scanners only, not yet with real ones."
+      ],
+      "features": [
+        "Fix a printer: step by step checks with a fix button per finding, including the reset of a stuck queue",
+        "Scan from glass or feeder, one or both sides, with one-click profiles",
+        "Network scanners without a driver (eSCL), found by a search or by address",
+        "Page table: order, turn, crop, straighten, clean, split double pages, flatten photographed pages, undo",
+        "Searchable PDF with the text recognition of Windows, on your PC; optional password",
+        "JPEG, PNG and TIFF, automatic names, splitting by page count or blank pages",
+        "Unsaved pages come back after a crash",
+        "Print PDFs and pictures with a true preview: several pages per sheet, booklet, poster, both sides by hand",
+        "Copy pages, or both sides of an ID card on one page at real size",
+        "All printers and queues in one place, with ink, paper and page count where reported",
+        "Command line for listing, scanning and printing",
+        "Light and dark mode, High Contrast; no account, cloud or telemetry"
+      ],
+      "specs": {
+        "platform": "Windows 10 (1809 or later) and 11 (64-bit)",
+        "language": "Rust",
+        "licence": "MIT",
+        "needs_admin": "No (only for some fixes, such as resetting the queue)",
+        "size": "About 10 MB (EXE), 5 MB installer"
+      },
+      "repo": "zheerkhalid/printscanforge",
+      "accent": [
+        "#12C9B4",
+        "#4A22C4"
+      ],
+      "icon": "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/assets/printscanforge-icon.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/screenshots/fix.png",
+        "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/screenshots/home.png",
+        "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/screenshots/scan.png",
+        "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/screenshots/booklet.png",
+        "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/screenshots/print.png",
+        "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/screenshots/corners.png",
+        "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/screenshots/crop.png",
+        "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/screenshots/printers.png",
+        "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/screenshots/queue.png",
+        "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/screenshots/card.png",
+        "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/screenshots/home-light.png",
+        "https://raw.githubusercontent.com/zheerkhalid/printscanforge/main/docs/screenshots/scan-light.png"
+      ],
+      "assets": {
+        "setup": "PrintScanForge-Setup.exe",
+        "portable": "PrintScanForge-*-portable-x64.zip",
+        "exe": "PrintScanForge.exe"
+      },
+      "detect": {
+        "inno_app_id": "{047E5BF5-23CD-4685-818F-283DB05CBE67}",
+        "display_name": "PrintScanForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
+      }
     }
   ]
 }
