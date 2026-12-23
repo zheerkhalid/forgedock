@@ -752,8 +752,9 @@
       "category": "System",
       "status": "available",
       "description": [
-        "A fast disk space analyzer for Windows.",
+        "A fast disk space analyzer and junk cleaner for Windows.",
         "Scan a drive or folder and explore it as a sortable tree, a treemap, by file type, by size and by age, then clean up without rescanning.",
+        "The junk cleaner removes temporary files, crash reports and the caches of browsers and apps. It never touches sign-ins, history, address bar suggestions, passwords or open tabs.",
         "First release. The fast NTFS scan (reading the file table as administrator) has been tested against synthetic NTFS images only, not yet on a real drive. SpaceForge runs without administrator rights; Restart as administrator switches on the fast scan for NTFS drives."
       ],
       "features": [
@@ -768,7 +769,8 @@
         "Delete to the Recycle Bin or permanently, with a confirmation; totals update without a rescan",
         "Save a scan as a snapshot and compare two snapshots to see what grew and what shrank",
         "Export to CSV, HTML or JSON, and a command line scan",
-        "Cleanup page: temp files, caches, crash dumps, old downloads and large old files; suggestions only, to the Recycle Bin after confirmation",
+        "Junk cleaner: scan, see what was found with sizes, clean what is ticked; deleted for good after confirmation",
+        "Suggestions from your scan: old downloads and large old files, to the Recycle Bin after confirmation",
         "What grew since last time: every scan is remembered and compared with the one before",
         "Kurdish, Arabic, Persian and Hebrew file names drawn correctly",
         "Drag a folder onto the window to scan it"
