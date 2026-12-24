@@ -2495,6 +2495,82 @@
         "restart_applications": false,
         "use_previous_tasks": true
       }
+    },
+    {
+      "id": "sendforge",
+      "name": "SendForge",
+      "tagline": "Scan a code with your phone. Send the photo. Done.",
+      "category": "Files",
+      "status": "available",
+      "description": [
+        "Files, photos and text between your phone and your PC over your own Wi-Fi. SendForge shows a QR code; point the phone's camera at it and a page opens in its browser. No app on the phone, no account, no cloud, no cable; made for iPhone and Android.",
+        "Drop files or folders on the window and they appear on the phone at once. Send many photos or a long video from the phone; when the connection breaks, the transfer goes on where it stopped.",
+        "New: only briefly tried with a real iPhone, not yet with Android. The transfer is not encrypted, so use it on a Wi-Fi you trust."
+      ],
+      "features": [
+        "Connect by scanning a QR code, or with an address and six digits",
+        "Send photos, videos, any files and text from the phone, several at once",
+        "Interrupted transfers go on where they stopped; nothing is overwritten",
+        "Send files, folders (as ZIP), pictures and text to the phone by dropping, pasting or Send to",
+        "Phone can't connect? Checks network and firewall and adds the missing rule with one button",
+        "A second QR code brings a phone into your Wi-Fi",
+        "Several phones at once, remembered for next time, or ask before each new one",
+        "Kurdish and Arabic file names and texts shown properly",
+        "Light and dark mode, High Contrast; no account, cloud or telemetry"
+      ],
+      "specs": {
+        "platform": "Windows 10 (1809 or later) and 11 (64-bit); any phone with a current browser",
+        "language": "Rust",
+        "licence": "MIT",
+        "needs_admin": "No (only once, for the firewall rule)",
+        "size": "About 7.4 MB (EXE), 4.5 MB installer"
+      },
+      "repo": "zheerkhalid/sendforge",
+      "accent": [
+        "#18D08C",
+        "#5A2BD6"
+      ],
+      "icon": "https://raw.githubusercontent.com/zheerkhalid/sendforge/main/docs/assets/sendforge-icon.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/zheerkhalid/sendforge/main/docs/screenshots/main.png",
+        "https://raw.githubusercontent.com/zheerkhalid/sendforge/main/docs/screenshots/start.png",
+        "https://raw.githubusercontent.com/zheerkhalid/sendforge/main/docs/screenshots/phone-main.png",
+        "https://raw.githubusercontent.com/zheerkhalid/sendforge/main/docs/screenshots/phone-sending.png",
+        "https://raw.githubusercontent.com/zheerkhalid/sendforge/main/docs/screenshots/help.png",
+        "https://raw.githubusercontent.com/zheerkhalid/sendforge/main/docs/screenshots/firewall.png",
+        "https://raw.githubusercontent.com/zheerkhalid/sendforge/main/docs/screenshots/wifi.png",
+        "https://raw.githubusercontent.com/zheerkhalid/sendforge/main/docs/screenshots/main-light.png"
+      ],
+      "assets": {
+        "setup": "SendForge-Setup.exe",
+        "portable": "SendForge-*-portable-x64.zip",
+        "exe": "SendForge.exe"
+      },
+      "detect": {
+        "inno_app_id": "{31475284-60B4-4380-BE61-7832437DA989}",
+        "display_name": "SendForge"
+      },
+      "install_options": [
+        {
+          "task": "desktopicon",
+          "label": "Create a desktop shortcut",
+          "default": false,
+          "group": "Additional shortcuts"
+        },
+        {
+          "task": "sendto",
+          "label": "Add to the \"Send to\" menu of File Explorer",
+          "default": true,
+          "group": "Additional shortcuts"
+        }
+      ],
+      "silent": {
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+        "privileges": "lowest",
+        "close_applications": true,
+        "restart_applications": false,
+        "use_previous_tasks": true
+      }
     }
   ]
 }

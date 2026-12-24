@@ -316,8 +316,8 @@ mod tests {
         assert_eq!(snap.accents().0, [0x4f, 0x6b, 0xff]);
         assert_eq!(
             cat.apps.iter().filter(|a| a.available()).count(),
-            31,
-            "thirty-one published apps"
+            32,
+            "thirty-two published apps"
         );
         for app in cat.apps.iter().filter(|a| a.available()) {
             assert!(crate::embedded_icon(&app.id).is_some(), "{}", app.id);

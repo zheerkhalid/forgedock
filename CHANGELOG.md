@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.5.2] - 2026-12-25
+
+### Added
+- **SendForge** is built into the catalogue with its icon, so it also shows without an internet connection.
+
 ## [1.5.1] - 2026-12-23
 
 ### Added

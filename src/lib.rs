@@ -74,7 +74,8 @@ pub fn embedded_icon(id: &str) -> Option<&'static [u8]> {
         "hostforge",
         "tintforge",
         "glyphforge",
-        "printscanforge"
+        "printscanforge",
+        "sendforge"
     )
 }
 

@@ -11,7 +11,7 @@
 ; make the update fail instead of closing the other window.
 
 #ifndef AppVersion
-  #define AppVersion "1.5.1"
+  #define AppVersion "1.5.2"
 #endif
 ; The cargo target folder (scripts\package.ps1 passes CARGO_TARGET_DIR when it is set).
 #ifndef TargetDir
