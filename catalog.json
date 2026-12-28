@@ -2508,7 +2508,8 @@
         "New: only briefly tried with a real iPhone, not yet with Android. The transfer is not encrypted, so use it on a Wi-Fi you trust."
       ],
       "features": [
-        "Connect by scanning a QR code, or with an address and six digits",
+        "Connect by scanning a QR code, or with an address and three digits",
+        "Faster transfers: a 5 GHz hotspot with one button, straight from phone to PC",
         "Send photos, videos, any files and text from the phone, several at once",
         "Interrupted transfers go on where they stopped; nothing is overwritten",
         "Send files, folders (as ZIP), pictures and text to the phone by dropping, pasting or Send to",
